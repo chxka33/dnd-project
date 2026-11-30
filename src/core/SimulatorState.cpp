@@ -315,7 +315,7 @@ namespace dnd::core
         case NodeType::Choice:
         {
             const auto &choice = static_cast<const ChoiceNode &>(node);
-            ImGui::TextColored(kMuted, "Players choose:");
+            ImGui::TextColored(kMuted, "Choose where the party goes:");
             std::size_t picked = choice.choices().size();
             for (std::size_t i = 0; i < choice.choices().size(); ++i)
             {
@@ -401,23 +401,10 @@ namespace dnd::core
         ImGui::SameLine();
         ImGui::TextColored(kMuted, "[%s]  %s", node->id().c_str(), ed::nodeTypeLabel(node->type()));
 
-        if (!node->text.empty())
+        if (!node->situation.empty())
         {
-            ImGui::TextUnformatted("Read aloud:");
-            ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.92f, 0.88f, 0.75f, 1.f));
-            ImGui::TextWrapped("%s", node->text.c_str());
-            ImGui::PopStyleColor();
-        }
-
-        if (!node->dmNotes.empty())
-        {
-            ImGui::Checkbox("Show DM notes", &m_showDmNotes);
-            if (m_showDmNotes)
-            {
-                ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.75f, 0.85f, 0.95f, 1.f));
-                ImGui::TextWrapped("%s", node->dmNotes.c_str());
-                ImGui::PopStyleColor();
-            }
+            ImGui::SeparatorText("Situation");
+            ImGui::TextWrapped("%s", node->situation.c_str());
         }
 
         if (node->check)

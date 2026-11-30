@@ -19,7 +19,7 @@ namespace dnd::core
     /// Экран «Game Simulator» (модуль 3.4): ведение живой сессии за Мастера.
     ///
     /// Слева — карта прохождения (подсвечен узел партии) и журнал сессии, справа вкладки:
-    ///   Scene          — текст сцены, заметки Мастера, награды, враги и переходы по сюжету;
+    ///   Scene          — описание ситуации, награды, враги и переходы по сюжету;
     ///   DM Party Sheet — сводная ширма партии (модуль 3.2);
     ///   Combat         — проверки, спасброски и трекер инициативы (модуль 3.3);
     ///   Character      — подробный лист выбранного персонажа.
@@ -67,7 +67,6 @@ namespace dnd::core
         bool m_openSaveSession = false;
         bool m_openLoadSession = false;
 
-        bool m_showDmNotes = true;
         int m_lootTarget = 0;   ///< индекс героя в Roster для кнопки «Give loot»
         int m_focusTab = -1;    ///< 0 Scene, 1 Party, 2 Combat, 3 Character
         std::size_t m_logShown = 0;

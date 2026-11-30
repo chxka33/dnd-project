@@ -4,6 +4,7 @@
 #include "core/MainMenuState.hpp"
 #include "core/OptionsState.hpp"
 #include "core/SettingsSerializer.hpp"
+#include "core/SimulatorState.hpp"
 
 #include <SFML/System/Clock.hpp>
 
