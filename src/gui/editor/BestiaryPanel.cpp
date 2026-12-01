@@ -8,6 +8,7 @@
 #include "gui/editor/EditorWidgets.hpp"
 #include "scenario/CharacterSerializer.hpp"
 #include "utils/ExecutablePath.hpp"
+#include "utils/FileDialog.hpp"
 
 #include <imgui.h>
 
@@ -110,8 +111,45 @@ namespace dnd::gui::editor
                     }
                     ImGui::EndMenu();
                 }
-                ImGui::PopID();
+            ImGui::PopID();
+        }
+        }
+
+        ImGui::Separator();
+        if (ImGui::Selectable("Browse .dndch file..."))
+        {
+            const utils::FileDialogResult picked =
+                utils::openFileDialog(utils::kPartyFile, utils::dialogStartDir(fs::u8path(m_importPath)));
+            if (picked.path)
+            {
+                m_importPath = picked.path->u8string();
+                entities::Roster loaded;
+                if (CharacterSerializer::loadRosterFromFile(*picked.path, loaded) && !loaded.empty())
+                {
+                    if (loaded.size() == 1)
+                    {
+                        EnemyTemplate enemy;
+                        enemy.applyCharacter(loaded.at(0).character);
+                        enemy.id = makeEnemyId(graph, enemy.name);
+                        m_selected = enemy.id;
+                        graph.addEnemy(std::move(enemy));
+                    }
+                    else
+                    {
+                        m_importedRoster = std::move(loaded);
+                        m_openFileImportModal = true;
+                    }
+                }
+                else if (auto single = CharacterSerializer::loadFromFile(*picked.path))
+                {
+                    EnemyTemplate enemy;
+                    enemy.applyCharacter(*single);
+                    enemy.id = makeEnemyId(graph, enemy.name);
+                    m_selected = enemy.id;
+                    graph.addEnemy(std::move(enemy));
+                }
             }
+            ImGui::CloseCurrentPopup();
         }
 
         ImGui::EndPopup();
@@ -405,6 +443,35 @@ namespace dnd::gui::editor
         if (ImGui::Button("From Characters..."))
             ImGui::OpenPopup("import_from_characters");
         drawImportPopup(graph, roster);
+        if (m_openFileImportModal)
+        {
+            ImGui::OpenPopup("Import character");
+            m_openFileImportModal = false;
+        }
+        ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
+        if (ImGui::BeginPopupModal("Import character", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+        {
+            ImGui::TextUnformatted("Select a character to add to the bestiary:");
+            ImGui::Separator();
+            for (std::size_t i = 0; i < m_importedRoster.size(); ++i)
+            {
+                const entities::Character &ch = m_importedRoster.at(i).character;
+                ImGui::PushID(static_cast<int>(i));
+                if (ImGui::Selectable(gui::characterLabel(ch).c_str()))
+                {
+                    EnemyTemplate enemy;
+                    enemy.applyCharacter(ch);
+                    enemy.id = makeEnemyId(graph, enemy.name);
+                    m_selected = enemy.id;
+                    graph.addEnemy(std::move(enemy));
+                    ImGui::CloseCurrentPopup();
+                }
+                ImGui::PopID();
+            }
+            if (ImGui::Button("Cancel"))
+                ImGui::CloseCurrentPopup();
+            ImGui::EndPopup();
+        }
         ImGui::SameLine();
         ImGui::TextDisabled("%d in bestiary", static_cast<int>(graph.enemies.size()));
 

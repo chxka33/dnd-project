@@ -31,6 +31,9 @@ namespace dnd::gui::editor
         void drawAddItem(scenario::EnemyTemplate &enemy);
 
         std::string m_selected; ///< id выбранного монстра
+        std::string m_importPath;
+        entities::Roster m_importedRoster;
+        bool m_openFileImportModal = false;
 
         // Добавление предмета в инвентарь монстра (синхронизировано с Characters)
         int m_presetIndex = 0;

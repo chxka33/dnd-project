@@ -40,7 +40,7 @@ namespace dnd::simulator
             return false;
         m_graph = std::move(*loaded);
         m_hasScenario = true;
-        m_scenarioPath = filePath.string();
+        m_scenarioPath = filePath.u8string();
         logEvent("Scenario loaded: " + (m_graph.title.empty() ? std::string("(untitled)") : m_graph.title));
         enterStart();
         return true;
@@ -206,13 +206,13 @@ namespace dnd::simulator
         if (!data.scenarioFilePath.empty() && (!m_hasScenario || data.scenarioFilePath != m_scenarioPath))
         {
             std::error_code ec;
-            std::filesystem::path path(data.scenarioFilePath);
+            std::filesystem::path path = std::filesystem::u8path(data.scenarioFilePath);
             if (!std::filesystem::exists(path, ec))
                 path = utils::executableRelativePath(path.filename());
             std::string error;
             if (loadScenario(path, &error))
             {
-                m_scenarioPath = data.scenarioFilePath;
+                m_scenarioPath = path.u8string();
             }
             else if (!m_hasScenario)
             {
@@ -248,6 +248,17 @@ namespace dnd::simulator
         SessionSaveData data;
         if (!SessionSerializer::loadFromFile(filePath, data, outError))
             return false;
+        if (!data.scenarioFilePath.empty() && filePath.has_parent_path())
+        {
+            std::error_code ec;
+            const std::filesystem::path orig = std::filesystem::u8path(data.scenarioFilePath);
+            if (!std::filesystem::exists(orig, ec))
+            {
+                const std::filesystem::path sibling = filePath.parent_path() / orig.filename();
+                if (std::filesystem::exists(sibling, ec))
+                    data.scenarioFilePath = sibling.u8string();
+            }
+        }
         return applySaveData(data, roster, tracker, outError);
     }
 

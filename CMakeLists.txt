@@ -57,6 +57,15 @@ set(IMGUI_DIR ${imgui_SOURCE_DIR})
 
 FetchContent_MakeAvailable(imgui-sfml)
 
+# Системные окна открытия / сохранения файлов (Finder, Проводник Windows, GTK на Linux).
+set(NFD_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+set(NFD_INSTALL OFF CACHE BOOL "" FORCE)
+FetchContent_Declare(nfd
+    GIT_REPOSITORY https://github.com/btzy/nativefiledialog-extended.git
+    GIT_TAG        v1.2.1
+    GIT_SHALLOW    TRUE)
+FetchContent_MakeAvailable(nfd)
+
 file(GLOB_RECURSE DND_SOURCES CONFIGURE_DEPENDS
     ${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp)
 list(REMOVE_ITEM DND_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/src/main.cpp)
@@ -69,7 +78,8 @@ target_link_libraries(dnd_core PUBLIC
     sfml-window
     sfml-system
     ImGui-SFML::ImGui-SFML
-    nlohmann_json::nlohmann_json)
+    nlohmann_json::nlohmann_json
+    nfd::nfd)
 
 if(MSVC)
     target_compile_options(dnd_core PUBLIC /W4 /permissive-)

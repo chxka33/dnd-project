@@ -43,9 +43,13 @@ namespace dnd::core
         void drawNavigation(const scenario::Node &node);
         void drawLootBlock(const scenario::Node &node);
         void drawLog();
-        void drawModals();
 
-        void applyScale() const;
+        void openScenario();
+        void openParty();
+        void saveSession();
+        void openSession();
+
+        void applyAdaptiveScale();
         void setStatus(std::string text, bool error);
         void flushCombatEvents();
 
@@ -57,21 +61,17 @@ namespace dnd::core
         gui::CombatPanel m_combat;
         gui::CharacterSheetPanel m_sheet{gui::CharacterSheetPanel::Mode::Play};
 
-        char m_sessionName[128] = "session";
+        std::string m_scenarioPath;
+        std::string m_partyPath;
+        std::string m_sessionPath;
         std::string m_note;
         std::string m_status;
         bool m_statusIsError = false;
-
-        bool m_openLoadScenario = false;
-        bool m_openLoadParty = false;
-        bool m_openSaveSession = false;
-        bool m_openLoadSession = false;
 
         int m_lootTarget = 0;   ///< индекс героя в Roster для кнопки «Give loot»
         int m_focusTab = -1;    ///< 0 Scene, 1 Party, 2 Combat, 3 Character
         std::size_t m_logShown = 0;
 
-        float m_scale = 1.5f;
         float m_previousScale = 1.0f;
     };
 

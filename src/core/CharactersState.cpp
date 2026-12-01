@@ -5,11 +5,10 @@
 #include "entities/ItemPresets.hpp"
 #include "gui/Widgets.hpp"
 #include "scenario/CharacterSerializer.hpp"
-#include "utils/ExecutablePath.hpp"
+#include "utils/FileDialog.hpp"
 
 #include <filesystem>
-#include <system_error>
-#include <vector>
+#include <utility>
 
 #include <SFML/Graphics/RenderWindow.hpp>
 #include <SFML/Window/Keyboard.hpp>
@@ -21,6 +20,7 @@
 
 namespace dnd::core
 {
+    namespace fs = std::filesystem;
 
     void CharactersState::applyAdaptiveScale()
     {
@@ -94,10 +94,10 @@ namespace dnd::core
             m_addDialog.open();
         ImGui::SameLine();
         if (ImGui::Button("Save"))
-            m_openSave = true;
+            saveParty(roster);
         ImGui::SameLine();
         if (ImGui::Button("Load"))
-            m_openLoad = true;
+            loadParty(roster);
         if (!m_status.empty())
         {
             ImGui::SameLine();
@@ -138,87 +138,50 @@ namespace dnd::core
         if (added >= 0)
             m_sheet.select(added);
 
-        drawFileDialogs(roster);
-
         ImGui::End();
     }
 
-    void CharactersState::drawFileDialogs(entities::Roster &roster)
+    void CharactersState::saveParty(const entities::Roster &roster)
     {
-        namespace fs = std::filesystem;
-        const fs::path saveDir = utils::executableDir();
+        const fs::path last = fs::u8path(m_partyPath);
+        const std::string name = m_partyPath.empty() ? std::string("party") : last.stem().u8string();
+        const utils::FileDialogResult picked =
+            utils::saveFileDialog(utils::kPartyFile, utils::dialogStartDir(last), name);
+        if (!picked.error.empty())
+            m_status = "File dialog failed: " + picked.error;
+        if (!picked.path)
+            return;
 
-        if (m_openSave)
+        std::string err;
+        if (scenario::CharacterSerializer::saveRosterToFile(roster, *picked.path, &err))
         {
-            ImGui::OpenPopup("Save characters");
-            m_openSave = false;
+            m_partyPath = picked.path->u8string();
+            m_status = "Saved: " + m_partyPath;
         }
-        if (m_openLoad)
-        {
-            ImGui::OpenPopup("Load characters");
-            m_openLoad = false;
-        }
+        else
+            m_status = "Save failed: " + err;
+    }
 
-        if (ImGui::BeginPopupModal("Save characters", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
-        {
-            ImGui::TextUnformatted("File (extension .dndch):");
-            ImGui::InputText("##fname", m_fileName, sizeof(m_fileName));
-            if (ImGui::Button("Save"))
-            {
-                std::string name = m_fileName;
-                if (name.empty())
-                    name = "party";
-                if (fs::path(name).extension() != ".dndch")
-                    name += ".dndch";
-                // Только имя файла: без вложенных путей.
-                const fs::path path = saveDir / fs::path(name).filename();
-                std::string err;
-                if (scenario::CharacterSerializer::saveRosterToFile(roster, path, &err))
-                    m_status = "Saved: " + path.string();
-                else
-                    m_status = "Save failed: " + err;
-                ImGui::CloseCurrentPopup();
-            }
-            ImGui::SameLine();
-            if (ImGui::Button("Cancel"))
-                ImGui::CloseCurrentPopup();
-            ImGui::EndPopup();
-        }
+    void CharactersState::loadParty(entities::Roster &roster)
+    {
+        const utils::FileDialogResult picked =
+            utils::openFileDialog(utils::kPartyFile, utils::dialogStartDir(fs::u8path(m_partyPath)));
+        if (!picked.error.empty())
+            m_status = "File dialog failed: " + picked.error;
+        if (!picked.path)
+            return;
 
-        if (ImGui::BeginPopupModal("Load characters", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+        entities::Roster loaded;
+        std::string err;
+        if (scenario::CharacterSerializer::loadRosterFromFile(*picked.path, loaded, &err))
         {
-            std::vector<fs::path> files;
-            std::error_code ec;
-            if (fs::is_directory(saveDir, ec))
-            {
-                for (const auto &entry : fs::directory_iterator(saveDir, ec))
-                    if (entry.is_regular_file() && entry.path().extension() == ".dndch")
-                        files.push_back(entry.path());
-                std::sort(files.begin(), files.end());
-            }
-            if (files.empty())
-                ImGui::TextUnformatted("No saved .dndch files found.");
-            for (const auto &p : files)
-            {
-                if (ImGui::Selectable(p.filename().string().c_str()))
-                {
-                    entities::Roster loaded;
-                    std::string err;
-                    if (scenario::CharacterSerializer::loadRosterFromFile(p, loaded, &err))
-                    {
-                        roster = std::move(loaded);
-                        m_sheet.select(0);
-                        m_status = "Loaded: " + p.string();
-                    }
-                    else
-                        m_status = "Load failed: " + err;
-                    ImGui::CloseCurrentPopup();
-                }
-            }
-            if (ImGui::Button("Cancel"))
-                ImGui::CloseCurrentPopup();
-            ImGui::EndPopup();
+            roster = std::move(loaded);
+            m_sheet.select(0);
+            m_partyPath = picked.path->u8string();
+            m_status = "Loaded: " + m_partyPath;
         }
+        else
+            m_status = "Load failed: " + err;
     }
 
 } // namespace dnd::core

@@ -50,9 +50,11 @@ namespace dnd::core
         void requestAction(Pending action);
         void performAction(Pending action);
         bool saveTo(const std::string &path);
-        void requestSave();
+        bool save();
+        bool saveAs();
         bool canQuickSave() const;
-        void loadScenario();
+        void openScenario();
+        void loadScenario(const std::string &path);
         void resetScenario();
         void setStatus(std::string text, bool error);
 
@@ -65,18 +67,14 @@ namespace dnd::core
         gui::editor::BestiaryPanel m_bestiary;
         std::vector<scenario::ValidationIssue> m_issues;
 
-        char m_fileName[128] = "new_scenario";
-        std::string m_path = "new_scenario.dndsc"; ///< целевой путь сохранения / загрузки
         std::string m_documentPath;                          ///< файл открытого сценария ("" — ещё не сохранён)
+        std::string m_lastPath;                              ///< последний файл в диалогах (для стартовой папки)
         std::string m_savedSnapshot;
         std::string m_status;
         bool m_statusIsError = false;
 
         Pending m_pending = Pending::None;
-        bool m_openSavePopup = false;
-        bool m_openLoadPopup = false;
         bool m_openUnsavedPopup = false;
-        bool m_openOverwritePopup = false;
         bool m_openDeletePopup = false;
         scenario::NodeId m_deleteTarget;
         bool m_focusSceneTab = false;
