@@ -1,6 +1,7 @@
 #include "core/Application.hpp"
 #include "core/CharactersState.hpp"
 #include "core/EditorState.hpp"
+#include "core/SimulatorState.hpp"
 #include "core/MainMenuState.hpp"
 #include "core/OptionsState.hpp"
 #include "core/SettingsSerializer.hpp"
@@ -33,7 +34,7 @@ namespace dnd::core
 
     Application::Application(const AppConfig &config)
         : m_config(loadConfiguration(config)), m_window([&]
-                                     {
+                                                        {
         if (m_config.screenMode == AppConfig::ScreenMode::Fullscreen)
         {
             // Эксклюзивный fullscreen, меняет разрешение монитора
