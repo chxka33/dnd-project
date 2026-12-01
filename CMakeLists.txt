@@ -72,12 +72,31 @@ target_link_libraries(dnd_core PUBLIC
     nlohmann_json::nlohmann_json)
 
 if(MSVC)
-    target_compile_options(dnd_core PUBLIC /W4 /permissive-)
+    target_compile_options(dnd_core PUBLIC /W4 /permissive- /utf-8)
 else()
     target_compile_options(dnd_core PUBLIC -Wall -Wextra -Wpedantic)
 endif()
 
-add_executable(dnd_project src/main.cpp)
+if(WIN32)
+    target_compile_definitions(dnd_core PUBLIC NOMINMAX WIN32_LEAN_AND_MEAN)
+endif()
+
+if(APPLE)
+    add_executable(dnd_project MACOSX_BUNDLE src/main.cpp)
+    set_target_properties(dnd_project PROPERTIES
+        MACOSX_BUNDLE_BUNDLE_NAME "dnd_project"
+        BUILD_RPATH "@executable_path"
+        INSTALL_RPATH "@executable_path"
+        BUILD_WITH_INSTALL_RPATH TRUE)
+else()
+    add_executable(dnd_project src/main.cpp)
+endif()
+
+if(UNIX AND NOT APPLE)
+    # Статическая линковка C++-рантайма повышает переносимость Linux-артефакта между дистрибутивами.
+    target_link_options(dnd_project PRIVATE -static-libstdc++ -static-libgcc)
+endif()
+
 target_link_libraries(dnd_project PRIVATE
     dnd_core
     sfml-graphics
@@ -89,6 +108,19 @@ add_custom_command(TARGET dnd_project POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_directory
             ${CMAKE_CURRENT_SOURCE_DIR}/assets
             $<TARGET_FILE_DIR:dnd_project>/assets)
+
+if(APPLE)
+    # SFML 2.6.x на macOS по умолчанию линкует динамический freetype.framework
+    # с install_name = @rpath/../Frameworks/freetype.framework/Versions/A/freetype.
+    # Копируем его внутрь .app-бандла, чтобы артефакт запускался на любом Mac.
+    set(DND_FREETYPE_FRAMEWORK "${SFML_SOURCE_DIR}/extlibs/libs-osx/Frameworks/freetype.framework")
+    if(EXISTS "${DND_FREETYPE_FRAMEWORK}" AND NOT SFML_USE_SYSTEM_DEPS)
+        add_custom_command(TARGET dnd_project POST_BUILD
+            COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:dnd_project>/../Frameworks"
+            COMMAND ${CMAKE_COMMAND} -E rm -rf "$<TARGET_FILE_DIR:dnd_project>/../Frameworks/freetype.framework"
+            COMMAND ditto "${DND_FREETYPE_FRAMEWORK}" "$<TARGET_FILE_DIR:dnd_project>/../Frameworks/freetype.framework")
+    endif()
+endif()
 
 # Юнит-тесты (Catch2): cmake -DDND_BUILD_TESTS=ON ..
 option(DND_BUILD_TESTS "Build unit tests" OFF)

@@ -33,20 +33,31 @@ jobs:
             src/ tests/
 
   build-and-test:
-    name: Build, Test & Upload Artifact
+    name: Build, Test & Upload Artifact (${{ matrix.platform }})
     needs: lint
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: linux
+            os: ubuntu-24.04
+          - platform: macos
+            os: macos-latest
+          - platform: windows
+            os: windows-latest
+    runs-on: ${{ matrix.os }}
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Install build dependencies
+      - name: Install Linux build dependencies
+        if: matrix.platform == 'linux'
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             cmake \
-            ninja-build \
+            make \
             libx11-dev \
             libxrandr-dev \
             libxcursor-dev \
@@ -59,32 +70,58 @@ jobs:
         uses: actions/cache@v4
         with:
           path: build
-          key: cmake-build-${{ runner.os }}-${{ hashFiles('CMakeLists.txt') }}
+          key: cmake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('CMakeLists.txt') }}
 
       - name: Configure CMake
-        run: |
-          cmake -S . -B build -G Ninja \
-            -DCMAKE_BUILD_TYPE=Release \
-            -DBUILD_SHARED_LIBS=OFF \
-            -DDND_BUILD_TESTS=ON
+        run: >
+          cmake -S . -B build
+          -DCMAKE_BUILD_TYPE=Release
+          -DBUILD_SHARED_LIBS=OFF
+          -DDND_BUILD_TESTS=${{ matrix.platform == 'linux' && 'ON' || 'OFF' }}
 
       - name: Build
-        run: cmake --build build --parallel
+        run: cmake --build build --config Release --parallel
 
-      - name: Run unit tests
-        run: ctest --test-dir build --output-on-failure
+      # Тесты гоняем только на Linux: CTest на Windows ломает не-ASCII
+      # (кириллические) имена тестов при передаче их в Catch2 как фильтр.
+      - name: Run unit tests (Linux only)
+        if: matrix.platform == 'linux'
+        run: ctest --test-dir build -C Release --output-on-failure
 
-      - name: Prepare artifact directory
+      - name: Prepare artifact directory (Linux)
+        if: matrix.platform == 'linux'
         run: |
           rm -rf dist
           mkdir -p dist
           cp build/dnd_project dist/
           cp -r assets dist/assets
 
+      - name: Prepare artifact directory (macOS)
+        if: matrix.platform == 'macos'
+        run: |
+          rm -rf dist
+          mkdir -p dist
+          test -d build/dnd_project.app
+          test -f build/dnd_project.app/Contents/MacOS/dnd_project
+          test -d build/dnd_project.app/Contents/MacOS/assets
+          test -d build/dnd_project.app/Contents/Frameworks/freetype.framework
+          otool -L build/dnd_project.app/Contents/MacOS/dnd_project
+          tar -czf dist/dnd-project-macos.tar.gz -C build dnd_project.app
+
+      - name: Prepare artifact directory (Windows)
+        if: matrix.platform == 'windows'
+        shell: pwsh
+        run: |
+          if (Test-Path dist) { Remove-Item -Recurse -Force dist }
+          New-Item -ItemType Directory -Path dist | Out-Null
+          $exe = if (Test-Path build/Release/dnd_project.exe) { "build/Release/dnd_project.exe" } else { "build/dnd_project.exe" }
+          Copy-Item $exe dist/
+          Copy-Item -Recurse assets dist/assets
+
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
         with:
-          name: dnd-project-linux-${{ github.sha }}
+          name: dnd-project-${{ matrix.platform }}-${{ github.sha }}
           path: dist/
           retention-days: 30
           if-no-files-found: error
