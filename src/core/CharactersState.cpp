@@ -6,6 +6,7 @@
 #include "gui/Widgets.hpp"
 #include "scenario/CharacterSerializer.hpp"
 #include "utils/FileDialog.hpp"
+#include "utils/FileManager.hpp"
 
 #include <filesystem>
 #include <utility>
@@ -98,6 +99,13 @@ namespace dnd::core
         ImGui::SameLine();
         if (ImGui::Button("Load"))
             loadParty(roster);
+        ImGui::SameLine();
+        if (ImGui::Button(utils::openInFileManagerLabel()))
+        {
+            std::string err;
+            if (!utils::openSaveLocationInFileManager(fs::u8path(m_partyPath), &err))
+                m_status = std::string("Cannot open ") + utils::fileManagerName() + ": " + err;
+        }
         if (!m_status.empty())
         {
             ImGui::SameLine();

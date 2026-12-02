@@ -81,6 +81,10 @@ target_link_libraries(dnd_core PUBLIC
     nlohmann_json::nlohmann_json
     nfd::nfd)
 
+if(WIN32)
+    target_link_libraries(dnd_core PUBLIC shell32)
+endif()
+
 if(MSVC)
     target_compile_options(dnd_core PUBLIC /W4 /permissive-)
 else()

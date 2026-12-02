@@ -10,6 +10,7 @@
 #include "scenario/RandomNode.hpp"
 #include "scenario/StoryNode.hpp"
 #include "utils/FileDialog.hpp"
+#include "utils/FileManager.hpp"
 
 #include <SFML/Graphics/RenderWindow.hpp>
 #include <SFML/Window/Keyboard.hpp>
@@ -111,6 +112,7 @@ namespace dnd::core
 
     void SimulatorState::drawToolbar()
     {
+        // --- строка 1: файлы ---
         if (ImGui::Button("< Back"))
             context().states.requestPop();
         ImGui::SameLine();
@@ -126,6 +128,17 @@ namespace dnd::core
         if (ImGui::Button("Load session"))
             openSession();
         ImGui::SameLine();
+        if (ImGui::Button(utils::openInFileManagerLabel()))
+        {
+            const std::string &preferred = !m_sessionPath.empty()
+                                               ? m_sessionPath
+                                               : (!m_scenarioPath.empty() ? m_scenarioPath : m_partyPath);
+            std::string err;
+            if (!utils::openSaveLocationInFileManager(std::filesystem::u8path(preferred), &err))
+                setStatus(std::string("Cannot open ") + utils::fileManagerName() + ": " + err, true);
+        }
+
+        // --- строка 2: управление сессией и картой ---
         ImGui::BeginDisabled(!m_runner.hasScenario());
         if (ImGui::Button("Restart"))
         {

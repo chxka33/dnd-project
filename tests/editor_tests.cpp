@@ -6,8 +6,11 @@
 #include "scenario/ScenarioGraph.hpp"
 #include "scenario/StoryNode.hpp"
 #include "utils/ExecutablePath.hpp"
+#include "utils/FileManager.hpp"
 
 #include <filesystem>
+#include <fstream>
+#include <string>
 
 using namespace dnd::scenario;
 using namespace dnd::gui::editor;
@@ -225,4 +228,74 @@ TEST_CASE("ExecutablePath: пути сохранения рассчитываю�
 
     const fs::path absTarget = exeDir / "custom" / "file.dndsc";
     CHECK(dnd::utils::executableRelativePath(absTarget) == absTarget);
+}
+
+TEST_CASE("FileManager: выбор действия для файла, папки и создание отсутствующего каталога", "[utils][file_manager]")
+{
+    namespace fs = std::filesystem;
+
+    struct TempDirGuard
+    {
+        fs::path root;
+        explicit TempDirGuard(fs::path p) : root(std::move(p)) {}
+        ~TempDirGuard()
+        {
+            std::error_code ec;
+            fs::remove_all(root, ec);
+        }
+    };
+
+    std::error_code ec;
+    const fs::path tempRoot = fs::temp_directory_path(ec) / "dnd_project_file_manager_test";
+    REQUIRE_FALSE(ec);
+    fs::remove_all(tempRoot, ec);
+    REQUIRE(fs::create_directories(tempRoot, ec));
+    TempDirGuard guard(tempRoot);
+
+    CHECK(std::string(dnd::utils::fileManagerName()).size() > 0);
+    CHECK(std::string(dnd::utils::openInFileManagerLabel()).size() > 0);
+
+    std::string err;
+    CHECK_FALSE(dnd::utils::resolveFileManagerLaunch(fs::path{}, &err).has_value());
+    CHECK_FALSE(err.empty());
+
+    // Существующая папка -> OpenDirectory.
+    err.clear();
+    const auto dirLaunch = dnd::utils::resolveFileManagerLaunch(tempRoot, &err, false);
+    REQUIRE(dirLaunch.has_value());
+    CHECK(dirLaunch->action == dnd::utils::FileManagerAction::OpenDirectory);
+    CHECK(dirLaunch->target.is_absolute());
+    CHECK(err.empty());
+
+    // Существующий файл -> RevealFile.
+    const fs::path sampleFile = tempRoot / "party.dndch";
+    {
+        std::ofstream out(sampleFile);
+        out << "{}";
+    }
+    REQUIRE(fs::is_regular_file(sampleFile));
+    const auto fileLaunch = dnd::utils::resolveFileManagerLaunch(sampleFile, &err, false);
+    REQUIRE(fileLaunch.has_value());
+    CHECK(fileLaunch->action == dnd::utils::FileManagerAction::RevealFile);
+    CHECK(fileLaunch->target.filename() == "party.dndch");
+
+    // Отсутствующий каталог без createDirIfMissing -> ошибка и без запуска диспетчера.
+    const fs::path missingDir = tempRoot / "campaigns" / "nested";
+    CHECK_FALSE(dnd::utils::resolveFileManagerLaunch(missingDir, &err, false).has_value());
+    CHECK_FALSE(err.empty());
+    CHECK_FALSE(dnd::utils::openInFileManager(missingDir, &err, false));
+    CHECK_FALSE(err.empty());
+    CHECK_FALSE(fs::exists(missingDir));
+
+    // С createDirIfMissing = true каталог создаётся.
+    err.clear();
+    const auto createdLaunch = dnd::utils::resolveFileManagerLaunch(missingDir, &err, true);
+    REQUIRE(createdLaunch.has_value());
+    CHECK(createdLaunch->action == dnd::utils::FileManagerAction::OpenDirectory);
+    CHECK(fs::is_directory(missingDir));
+
+    // Подбор цели для последнего файла.
+    CHECK(dnd::utils::resolveSaveLocationTarget(sampleFile) == sampleFile);
+    CHECK(dnd::utils::resolveSaveLocationTarget(tempRoot / "deleted.dndsc") == tempRoot);
+    CHECK(dnd::utils::resolveSaveLocationTarget(fs::path{}) == dnd::utils::executableDir());
 }

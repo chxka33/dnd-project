@@ -4,6 +4,7 @@
 #include "core/SettingsSerializer.hpp"
 #include "core/UiScale.hpp"
 #include "utils/ExecutablePath.hpp"
+#include "utils/FileManager.hpp"
 
 #include <SFML/Graphics/RenderWindow.hpp>
 #include <SFML/Window/Keyboard.hpp>
@@ -70,14 +71,20 @@ namespace dnd::core
             }
         }
 
+        std::string toUtf8(const std::filesystem::path &path)
+        {
+            const auto u8 = path.u8string();
+            return std::string(u8.begin(), u8.end());
+        }
+
         std::string fallbackCampaignDir()
         {
-            return (utils::executableDir() / "campaigns").string();
+            return toUtf8(utils::executableDir() / "campaigns");
         }
 
         std::string fallbackSaveDir()
         {
-            return utils::executableDir().string();
+            return toUtf8(utils::executableDir());
         }
 
     } // namespace
@@ -287,22 +294,42 @@ namespace dnd::core
     void OptionsState::drawDirectoriesSection()
     {
         ImGui::SeparatorText("Folders");
-        ImGui::TextWrapped("Placeholder: file dialogs currently use the folder next to the executable. "
-                           "Custom data directories will be connected later.");
+        ImGui::TextWrapped("Default folders used for campaigns and saves. "
+                           "You can open them in %s.",
+                           utils::fileManagerName());
 
-        char campaigns[512];
-        char saves[512];
-        std::snprintf(campaigns, sizeof(campaigns), "%s", m_campaignDir.c_str());
-        std::snprintf(saves, sizeof(saves), "%s", m_saveDir.c_str());
+        auto drawFolderRow = [&](const char *label, const char *inputId, const char *buttonId,
+                                 const std::string &dir)
+        {
+            char buf[1024];
+            std::snprintf(buf, sizeof(buf), "%s", dir.c_str());
 
-        ImGui::BeginDisabled();
-        ImGui::TextUnformatted("Campaigns folder");
-        ImGui::SetNextItemWidth(-FLT_MIN);
-        ImGui::InputText("##campaigns_dir", campaigns, sizeof(campaigns), ImGuiInputTextFlags_ReadOnly);
-        ImGui::TextUnformatted("Saves folder");
-        ImGui::SetNextItemWidth(-FLT_MIN);
-        ImGui::InputText("##saves_dir", saves, sizeof(saves), ImGuiInputTextFlags_ReadOnly);
-        ImGui::EndDisabled();
+            const char *baseButtonText = utils::openInFileManagerLabel();
+            const std::string openLabel = std::string(baseButtonText) + buttonId;
+            const float buttonW = ImGui::CalcTextSize(baseButtonText).x + ImGui::GetStyle().FramePadding.x * 2.f;
+            const float spacing = ImGui::GetStyle().ItemSpacing.x;
+            const float inputW = std::max(ImGui::GetFontSize() * 10.f,
+                                          ImGui::GetContentRegionAvail().x - buttonW - spacing);
+
+            ImGui::TextUnformatted(label);
+            ImGui::BeginDisabled();
+            ImGui::SetNextItemWidth(inputW);
+            ImGui::InputText(inputId, buf, sizeof(buf), ImGuiInputTextFlags_ReadOnly);
+            ImGui::EndDisabled();
+            ImGui::SameLine();
+            if (ImGui::Button(openLabel.c_str()))
+            {
+                std::string err;
+                const std::filesystem::path target = utils::executableRelativePath(std::filesystem::u8path(dir));
+                if (utils::openInFileManager(target, &err, true))
+                    setStatus(std::string("Opened in ") + utils::fileManagerName() + ": " + toUtf8(target), false);
+                else
+                    setStatus(std::string("Cannot open ") + utils::fileManagerName() + ": " + err, true);
+            }
+        };
+
+        drawFolderRow("Campaigns folder", "##campaigns_dir", "##campaigns_open", m_campaignDir);
+        drawFolderRow("Saves folder", "##saves_dir", "##saves_open", m_saveDir);
     }
 
     void OptionsState::saveSettings()
