@@ -116,6 +116,9 @@ endif()
 
 if(WIN32)
     target_link_libraries(dnd_core PUBLIC shell32)
+elseif(UNIX AND NOT APPLE)
+    find_package(Threads REQUIRED)
+    target_link_libraries(dnd_core PUBLIC Threads::Threads)
 endif()
 
 if(MSVC)

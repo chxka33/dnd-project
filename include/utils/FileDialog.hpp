@@ -4,6 +4,11 @@
 #include <optional>
 #include <string>
 
+namespace sf
+{
+    class RenderWindow;
+}
+
 namespace dnd::utils
 {
 
@@ -36,5 +41,9 @@ namespace dnd::utils
 
     /// Папка, с которой стоит начинать диалог: папка последнего файла, иначе каталог программы.
     std::filesystem::path dialogStartDir(const std::filesystem::path &lastFile);
+
+    /// Привязывает главное окно приложения к системным диалогам:
+    /// скрывает fullscreen-окно на время диалога и прокачивает события ОС (чтобы не срабатывало «Не отвечает» на Linux).
+    void setDialogWindow(sf::RenderWindow *window, bool fullscreen = false);
 
 } // namespace dnd::utils

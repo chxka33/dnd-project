@@ -5,6 +5,7 @@
 #include "core/OptionsState.hpp"
 #include "core/SettingsSerializer.hpp"
 #include "core/SimulatorState.hpp"
+#include "utils/FileDialog.hpp"
 
 #include <SFML/System/Clock.hpp>
 
@@ -66,6 +67,7 @@ namespace dnd::core
         ImGui::GetIO().IniFilename = nullptr;
 
         m_states.setContext(&m_context);
+        utils::setDialogWindow(&m_window, m_config.screenMode == AppConfig::ScreenMode::Fullscreen);
         registerStates();
         m_states.requestSwitch(StateId::MainMenu);
         m_states.applyPending();
@@ -73,6 +75,7 @@ namespace dnd::core
 
     Application::~Application()
     {
+        utils::setDialogWindow(nullptr, false);
         ImGui::SFML::Shutdown();
     }
 
@@ -128,6 +131,7 @@ namespace dnd::core
         if (!ImGui::SFML::Init(m_window))
             throw std::runtime_error("Failed to re-initialise ImGui-SFML after window change");
         ImGui::GetIO().IniFilename = nullptr;
+        utils::setDialogWindow(&m_window, m_config.screenMode == AppConfig::ScreenMode::Fullscreen);
     }
 
     void Application::processEvents()

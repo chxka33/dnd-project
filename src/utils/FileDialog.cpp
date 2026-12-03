@@ -3,12 +3,26 @@
 #include "UtilsInternal.hpp"
 #include "utils/ExecutablePath.hpp"
 
+#include <SFML/Graphics/RenderWindow.hpp>
+#include <SFML/Window/Event.hpp>
+#include <imgui-SFML.h>
+
 #if defined(DND_HAS_NFD) && DND_HAS_NFD
 #include <nfd.h>
-#elif (defined(__linux__) || defined(__unix__)) && !defined(__APPLE__)
+#endif
+
+#if (defined(__linux__) || defined(__unix__)) && !defined(__APPLE__)
 #include <cerrno>
+#include <chrono>
+#include <condition_variable>
+#include <deque>
+#include <future>
+#include <mutex>
+#include <poll.h>
 #include <sys/wait.h>
+#include <thread>
 #include <unistd.h>
+#include <utility>
 #include <vector>
 #endif
 
@@ -19,6 +33,53 @@ namespace dnd::utils
 
     namespace
     {
+        sf::RenderWindow *g_appWindow = nullptr;
+        bool g_appFullscreen = false;
+
+        void pumpWindowEvents(sf::RenderWindow &window)
+        {
+            sf::Event event{};
+            while (window.pollEvent(event))
+            {
+                if (event.type == sf::Event::LostFocus || event.type == sf::Event::GainedFocus)
+                    ImGui::SFML::ProcessEvent(window, event);
+            }
+        }
+
+        /// Скрывает fullscreen-окно на время показа системного диалога, чтобы оно не перекрывало его,
+        /// и очищает накопившиеся за время ожидания события ввода.
+        class DialogWindowGuard
+        {
+        public:
+            DialogWindowGuard()
+            {
+                if (g_appWindow && g_appFullscreen)
+                {
+                    g_appWindow->setVisible(false);
+                    pumpWindowEvents(*g_appWindow);
+                    m_hidFullscreen = true;
+                }
+            }
+
+            ~DialogWindowGuard()
+            {
+                if (!g_appWindow)
+                    return;
+                if (m_hidFullscreen)
+                {
+                    g_appWindow->setVisible(true);
+                    g_appWindow->requestFocus();
+                }
+                pumpWindowEvents(*g_appWindow);
+            }
+
+            DialogWindowGuard(const DialogWindowGuard &) = delete;
+            DialogWindowGuard &operator=(const DialogWindowGuard &) = delete;
+
+        private:
+            bool m_hidFullscreen = false;
+        };
+
 #if (defined(DND_HAS_NFD) && DND_HAS_NFD) || ((defined(__linux__) || defined(__unix__)) && !defined(__APPLE__))
         std::string normalizeSaveName(const FileType &type, const std::string &defaultName)
         {
@@ -55,6 +116,23 @@ namespace dnd::utils
             bool m_ok;
         };
 
+        nfdwindowhandle_t nativeParentWindow(bool allowParent)
+        {
+            nfdwindowhandle_t handle{};
+            handle.type = NFD_WINDOW_HANDLE_TYPE_UNSET;
+            handle.handle = nullptr;
+            if (!allowParent || !g_appWindow || g_appFullscreen)
+                return handle;
+#if defined(_WIN32)
+            handle.type = NFD_WINDOW_HANDLE_TYPE_WINDOWS;
+            handle.handle = static_cast<void *>(g_appWindow->getSystemHandle());
+#elif defined(__APPLE__)
+            handle.type = NFD_WINDOW_HANDLE_TYPE_COCOA;
+            handle.handle = static_cast<void *>(g_appWindow->getSystemHandle());
+#endif
+            return handle;
+        }
+
         FileDialogResult finish(nfdresult_t result, nfdu8char_t *outPath)
         {
             FileDialogResult out;
@@ -70,6 +148,121 @@ namespace dnd::utils
             }
             return out;
         }
+
+        FileDialogResult runNfdOpen(const FileType &type, const std::string &dir, bool allowParent)
+        {
+            NfdSession session;
+            if (!session.ok())
+                return {std::nullopt, NFD_GetError() ? NFD_GetError() : "cannot open file dialog"};
+
+            const nfdu8filteritem_t filter{type.description, type.extension};
+            nfdopendialogu8args_t args{};
+            args.filterList = &filter;
+            args.filterCount = 1;
+            args.defaultPath = dir.empty() ? nullptr : dir.c_str();
+            args.parentWindow = nativeParentWindow(allowParent);
+
+            nfdu8char_t *outPath = nullptr;
+            const nfdresult_t result = NFD_OpenDialogU8_With(&outPath, &args);
+            return finish(result, outPath);
+        }
+
+        FileDialogResult runNfdSave(const FileType &type,
+                                    const std::string &dir,
+                                    const std::string &name,
+                                    bool allowParent)
+        {
+            NfdSession session;
+            if (!session.ok())
+                return {std::nullopt, NFD_GetError() ? NFD_GetError() : "cannot open file dialog"};
+
+            const nfdu8filteritem_t filter{type.description, type.extension};
+            nfdsavedialogu8args_t args{};
+            args.filterList = &filter;
+            args.filterCount = 1;
+            args.defaultPath = dir.empty() ? nullptr : dir.c_str();
+            args.defaultName = name.empty() ? nullptr : name.c_str();
+            args.parentWindow = nativeParentWindow(allowParent);
+
+            nfdu8char_t *outPath = nullptr;
+            const nfdresult_t result = NFD_SaveDialogU8_With(&outPath, &args);
+            FileDialogResult out = finish(result, outPath);
+            ensureSaveExtension(type, out);
+            return out;
+        }
+
+#if (defined(__linux__) || defined(__unix__)) && !defined(__APPLE__)
+        /// Отдельный постоянный поток для NFD на Linux: GTK3 остаётся на одном потоке,
+        /// а главный поток продолжает отвечать на _NET_WM_PING, чтобы система не считала окно зависшим.
+        class LinuxNfdWorker
+        {
+        public:
+            static LinuxNfdWorker &instance()
+            {
+                static LinuxNfdWorker worker;
+                return worker;
+            }
+
+            template <typename Fn>
+            FileDialogResult run(Fn &&fn, sf::RenderWindow *window)
+            {
+                std::packaged_task<FileDialogResult()> task(std::forward<Fn>(fn));
+                std::future<FileDialogResult> fut = task.get_future();
+                {
+                    std::lock_guard<std::mutex> lock(m_mutex);
+                    m_queue.push_back(std::move(task));
+                }
+                m_cv.notify_one();
+
+                while (fut.wait_for(std::chrono::milliseconds(16)) != std::future_status::ready)
+                {
+                    if (window)
+                        pumpWindowEvents(*window);
+                }
+                if (window)
+                    pumpWindowEvents(*window);
+                return fut.get();
+            }
+
+        private:
+            LinuxNfdWorker() : m_thread([this] { threadMain(); }) {}
+
+            ~LinuxNfdWorker()
+            {
+                {
+                    std::lock_guard<std::mutex> lock(m_mutex);
+                    m_stopping = true;
+                }
+                m_cv.notify_one();
+                if (m_thread.joinable())
+                    m_thread.join();
+            }
+
+            void threadMain()
+            {
+                for (;;)
+                {
+                    std::packaged_task<FileDialogResult()> task;
+                    {
+                        std::unique_lock<std::mutex> lock(m_mutex);
+                        m_cv.wait(lock, [this] { return m_stopping || !m_queue.empty(); });
+                        if (m_stopping && m_queue.empty())
+                            return;
+                        task = std::move(m_queue.front());
+                        m_queue.pop_front();
+                    }
+                    task();
+                }
+            }
+
+            std::mutex m_mutex;
+            std::condition_variable m_cv;
+            std::deque<std::packaged_task<FileDialogResult()>> m_queue;
+            bool m_stopping = false;
+            std::thread m_thread;
+        };
+#endif
+
 #elif (defined(__linux__) || defined(__unix__)) && !defined(__APPLE__)
         bool runDialogCommand(std::vector<std::string> args, std::string &stdoutText, int &exitCode, std::string &err)
         {
@@ -107,33 +300,44 @@ namespace dnd::utils
 
             ::close(pipefd[1]);
             stdoutText.clear();
+            bool pipeOpen = true;
             char buffer[512];
-            for (;;)
+            while (pipeOpen)
             {
-                const ssize_t n = ::read(pipefd[0], buffer, sizeof(buffer));
-                if (n > 0)
+                struct pollfd pfd{pipefd[0], POLLIN, 0};
+                const int pr = ::poll(&pfd, 1, 16);
+                if (pr > 0 && (pfd.revents & (POLLIN | POLLHUP | POLLERR)))
                 {
-                    stdoutText.append(buffer, static_cast<std::size_t>(n));
+                    const ssize_t n = ::read(pipefd[0], buffer, sizeof(buffer));
+                    if (n > 0)
+                        stdoutText.append(buffer, static_cast<std::size_t>(n));
+                    else if (n == 0 || errno != EINTR)
+                        pipeOpen = false;
                 }
-                else if (n == 0)
+                else if (pr < 0 && errno != EINTR)
                 {
-                    break;
+                    pipeOpen = false;
                 }
-                else if (errno != EINTR)
-                {
-                    break;
-                }
+
+                if (g_appWindow)
+                    pumpWindowEvents(*g_appWindow);
             }
             ::close(pipefd[0]);
 
             int status = 0;
-            while (::waitpid(pid, &status, 0) < 0)
+            for (;;)
             {
-                if (errno != EINTR)
+                const pid_t waited = ::waitpid(pid, &status, WNOHANG);
+                if (waited == pid)
+                    break;
+                if (waited < 0 && errno != EINTR)
                 {
                     err = "failed waiting for file dialog process";
                     return false;
                 }
+                if (g_appWindow)
+                    pumpWindowEvents(*g_appWindow);
+                std::this_thread::sleep_for(std::chrono::milliseconds(10));
             }
 
             while (!stdoutText.empty() && (stdoutText.back() == '\n' || stdoutText.back() == '\r'))
@@ -223,18 +427,24 @@ namespace dnd::utils
 #endif
     } // namespace
 
+    void setDialogWindow(sf::RenderWindow *window, bool fullscreen)
+    {
+        g_appWindow = window;
+        g_appFullscreen = window != nullptr && fullscreen;
+    }
+
     FileDialogResult openFileDialog(const FileType &type, const std::filesystem::path &startDir)
     {
+        DialogWindowGuard guard;
 #if defined(DND_HAS_NFD) && DND_HAS_NFD
-        NfdSession session;
-        if (!session.ok())
-            return {std::nullopt, NFD_GetError() ? NFD_GetError() : "cannot open file dialog"};
-
-        const nfdu8filteritem_t filter{type.description, type.extension};
         const std::string dir = detail::toUtf8(startDir);
-        nfdu8char_t *outPath = nullptr;
-        const nfdresult_t result = NFD_OpenDialogU8(&outPath, &filter, 1, dir.empty() ? nullptr : dir.c_str());
-        return finish(result, outPath);
+#if (defined(__linux__) || defined(__unix__)) && !defined(__APPLE__)
+        return LinuxNfdWorker::instance().run(
+            [type, dir] { return runNfdOpen(type, dir, false); },
+            g_appWindow);
+#else
+        return runNfdOpen(type, dir, true);
+#endif
 #elif (defined(__linux__) || defined(__unix__)) && !defined(__APPLE__)
         return runLinuxFallbackDialog(false, type, startDir, {});
 #else
@@ -247,21 +457,17 @@ namespace dnd::utils
     FileDialogResult saveFileDialog(const FileType &type, const std::filesystem::path &startDir,
                                     const std::string &defaultName)
     {
+        DialogWindowGuard guard;
 #if defined(DND_HAS_NFD) && DND_HAS_NFD
-        NfdSession session;
-        if (!session.ok())
-            return {std::nullopt, NFD_GetError() ? NFD_GetError() : "cannot open file dialog"};
-
-        const nfdu8filteritem_t filter{type.description, type.extension};
         const std::string dir = detail::toUtf8(startDir);
         const std::string name = normalizeSaveName(type, defaultName);
-
-        nfdu8char_t *outPath = nullptr;
-        const nfdresult_t result = NFD_SaveDialogU8(&outPath, &filter, 1, dir.empty() ? nullptr : dir.c_str(),
-                                                    name.empty() ? nullptr : name.c_str());
-        FileDialogResult out = finish(result, outPath);
-        ensureSaveExtension(type, out);
-        return out;
+#if (defined(__linux__) || defined(__unix__)) && !defined(__APPLE__)
+        return LinuxNfdWorker::instance().run(
+            [type, dir, name] { return runNfdSave(type, dir, name, false); },
+            g_appWindow);
+#else
+        return runNfdSave(type, dir, name, true);
+#endif
 #elif (defined(__linux__) || defined(__unix__)) && !defined(__APPLE__)
         FileDialogResult out = runLinuxFallbackDialog(true, type, startDir, defaultName);
         ensureSaveExtension(type, out);
