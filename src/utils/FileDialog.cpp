@@ -16,6 +16,7 @@
 #include <chrono>
 #include <condition_variable>
 #include <deque>
+#include <fcntl.h>
 #include <future>
 #include <mutex>
 #include <poll.h>
@@ -287,6 +288,13 @@ namespace dnd::utils
                 ::close(pipefd[0]);
                 (void)::dup2(pipefd[1], STDOUT_FILENO);
                 ::close(pipefd[1]);
+                const int devNull = ::open("/dev/null", O_WRONLY);
+                if (devNull >= 0)
+                {
+                    (void)::dup2(devNull, STDERR_FILENO);
+                    if (devNull > STDERR_FILENO)
+                        ::close(devNull);
+                }
 
                 std::vector<char *> argv;
                 argv.reserve(args.size() + 1);

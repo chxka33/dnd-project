@@ -58,6 +58,7 @@ namespace dnd::core
     {
         m_window.setFramerateLimit(m_config.fps);
         m_resources.setAssetRoot(m_config.assetRoot);
+        m_hasDefaultCursor = m_defaultCursor.loadFromSystem(sf::Cursor::Arrow);
 
         // Отключаем imgui.ini — позже его можно вернуть для запоминания раскладки окон.
         if (!ImGui::SFML::Init(m_window))
@@ -76,6 +77,8 @@ namespace dnd::core
     Application::~Application()
     {
         utils::setDialogWindow(nullptr, false);
+        if (m_hasDefaultCursor && m_window.isOpen())
+            m_window.setMouseCursor(m_defaultCursor);
         ImGui::SFML::Shutdown();
     }
 
@@ -102,8 +105,11 @@ namespace dnd::core
 
     void Application::recreateWindow()
     {
-        // При смене режима/разрешения SFML уничтожает старый OpenGL-контекст,
-        // поэтому ImGui-SFML нужно инициализировать заново уже после создания окна.
+        // На X11 ImGui::SFML хранит собственные X11-курсоры; перед их освобождением
+        // переключаем окно на долговечный системный курсор, иначе cleanup() у старого окна
+        // вызовет XDefineCursor с уже удалённым Cursor ID (BadCursor).
+        if (m_hasDefaultCursor && m_window.isOpen())
+            m_window.setMouseCursor(m_defaultCursor);
         ImGui::SFML::Shutdown();
 
         sf::VideoMode mode;
