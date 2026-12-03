@@ -1,9 +1,9 @@
 #include "utils/FileManager.hpp"
 
+#include "UtilsInternal.hpp"
 #include "utils/FileDialog.hpp"
 
 #include <cerrno>
-#include <cstdlib>
 #include <system_error>
 #include <utility>
 #include <vector>
@@ -21,7 +21,7 @@
 #include <crt_externs.h>
 #include <spawn.h>
 #include <sys/wait.h>
-#elif defined(__linux__) || defined(__unix__)
+#elif (defined(__linux__) || defined(__unix__)) && !defined(__APPLE__)
 #include <fcntl.h>
 #include <sys/wait.h>
 #include <unistd.h>
@@ -39,12 +39,6 @@ namespace dnd::utils
                 *outError = std::move(message);
         }
 
-        std::string toUtf8(const fs::path &path)
-        {
-            const auto u8 = path.u8string();
-            return std::string(u8.begin(), u8.end());
-        }
-
         fs::path normalizePath(const fs::path &path)
         {
             std::error_code ec;
@@ -55,36 +49,6 @@ namespace dnd::utils
             resolved.make_preferred();
             return resolved;
         }
-
-#if defined(__linux__) || defined(__unix__)
-        std::string findExecutableInPath(const char *name)
-        {
-            const char *rawPath = std::getenv("PATH");
-            if (!rawPath || !*rawPath)
-                return {};
-
-            const std::string pathEnv(rawPath);
-            std::size_t start = 0;
-            while (start <= pathEnv.size())
-            {
-                const std::size_t end = pathEnv.find(':', start);
-                const std::string segment = end == std::string::npos
-                                                ? pathEnv.substr(start)
-                                                : pathEnv.substr(start, end - start);
-                if (!segment.empty())
-                {
-                    const fs::path candidate = fs::path(segment) / name;
-                    std::error_code ec;
-                    if (fs::is_regular_file(candidate, ec) && ::access(candidate.c_str(), X_OK) == 0)
-                        return candidate.string();
-                }
-                if (end == std::string::npos)
-                    break;
-                start = end + 1;
-            }
-            return {};
-        }
-#endif
 
         bool launchFileManager(const FileManagerLaunch &launch, std::string *outError)
         {
@@ -111,7 +75,7 @@ namespace dnd::utils
 #elif defined(__APPLE__)
             std::string bin = "/usr/bin/open";
             std::string revealFlag = "-R";
-            std::string pathArg = toUtf8(launch.target);
+            std::string pathArg = detail::toUtf8(launch.target);
 
             std::vector<char *> argv;
             argv.push_back(bin.data());
@@ -143,8 +107,8 @@ namespace dnd::utils
                 return false;
             }
             return true;
-#elif defined(__linux__) || defined(__unix__)
-            std::string launcher = findExecutableInPath("xdg-open");
+#elif (defined(__linux__) || defined(__unix__)) && !defined(__APPLE__)
+            std::string launcher = detail::findExecutableInPath("xdg-open");
             if (launcher.empty())
             {
                 setError(outError, "File manager launcher 'xdg-open' was not found in PATH.");
@@ -154,7 +118,7 @@ namespace dnd::utils
             const fs::path dirToOpen = (launch.action == FileManagerAction::RevealFile && launch.target.has_parent_path())
                                            ? launch.target.parent_path()
                                            : launch.target;
-            std::string dirArg = toUtf8(dirToOpen);
+            std::string dirArg = detail::toUtf8(dirToOpen);
             char *const argv[] = {launcher.data(), dirArg.data(), nullptr};
 
             const pid_t pid = ::fork();
@@ -254,11 +218,11 @@ namespace dnd::utils
             fs::create_directories(resolved, ec);
             if (!ec && fs::is_directory(resolved, ec))
                 return FileManagerLaunch{FileManagerAction::OpenDirectory, resolved};
-            setError(outError, "Cannot create directory: " + (ec ? ec.message() : toUtf8(resolved)));
+            setError(outError, "Cannot create directory: " + (ec ? ec.message() : detail::toUtf8(resolved)));
             return std::nullopt;
         }
 
-        setError(outError, "Path does not exist: " + toUtf8(resolved));
+        setError(outError, "Path does not exist: " + detail::toUtf8(resolved));
         return std::nullopt;
     }
 
