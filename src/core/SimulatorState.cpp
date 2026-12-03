@@ -72,6 +72,7 @@ namespace dnd::core
         entities::registerRosterItems(context().roster);
         m_canvas.setReadOnly(true);
         m_canvas.fitToContent();
+        m_autosave.reset(sessionSnapshot());
         setStatus("Load a scenario (.dndsc) to start the session.", false);
         if (m_runner.hasScenario())
             setStatus("Session in progress.", false);
@@ -80,6 +81,39 @@ namespace dnd::core
     void SimulatorState::onExit()
     {
         ImGui::GetIO().FontGlobalScale = m_previousScale;
+    }
+
+    std::string SimulatorState::sessionSnapshot()
+    {
+        return SessionSerializer::toJson(m_runner.exportSaveData(context().roster, m_combat.tracker())).dump();
+    }
+
+    void SimulatorState::update(sf::Time dt)
+    {
+        const AppConfig &cfg = context().config;
+        if (!m_autosave.step(dt, cfg.autosaveEnabled, cfg.autosaveIntervalMinutes))
+            return;
+
+        if (!m_runner.hasScenario() && context().roster.empty())
+            return;
+
+        const std::string current = sessionSnapshot();
+        if (!m_autosave.needsSave(current))
+            return;
+
+        const std::filesystem::path target = !m_sessionPath.empty()
+                                                 ? std::filesystem::u8path(m_sessionPath)
+                                                 : autosaveFilePath(cfg, "autosave_session.dndsav");
+        std::string err;
+        if (m_runner.saveSessionToFile(target, context().roster, m_combat.tracker(), &err))
+        {
+            m_autosave.markAutosaved(current, "Auto-saved: " + target.filename().u8string());
+            setStatus("Auto-saved: " + target.u8string(), false);
+        }
+        else
+        {
+            setStatus("Auto-save failed: " + err, true);
+        }
     }
 
     void SimulatorState::handleEvent(const sf::Event &event)
@@ -476,6 +510,7 @@ namespace dnd::core
             m_canvas.clearSelection();
             m_canvas.fitToContent();
             m_combat.tracker().clear();
+            m_autosave.reset(sessionSnapshot());
             setStatus("Scenario loaded: " + m_scenarioPath, false);
         }
         else
@@ -501,6 +536,7 @@ namespace dnd::core
             m_partyPath = picked.path->u8string();
             m_combat.tracker().clear();
             m_sheet.select(0);
+            m_autosave.reset(sessionSnapshot());
             setStatus("Party loaded: " + m_partyPath, false);
         }
         else
@@ -523,6 +559,7 @@ namespace dnd::core
         if (m_runner.saveSessionToFile(*picked.path, context().roster, m_combat.tracker(), &err))
         {
             m_sessionPath = picked.path->u8string();
+            m_autosave.markSaved(sessionSnapshot());
             setStatus("Session saved: " + m_sessionPath, false);
         }
         else
@@ -548,6 +585,7 @@ namespace dnd::core
                 m_scenarioPath = m_runner.scenarioPath();
             m_canvas.clearSelection();
             m_canvas.fitToContent();
+            m_autosave.reset(sessionSnapshot());
             setStatus("Session loaded: " + m_sessionPath, false);
         }
         else
@@ -588,6 +626,9 @@ namespace dnd::core
         if (!m_status.empty())
             ImGui::TextColored(m_statusIsError ? ImVec4(0.95f, 0.4f, 0.35f, 1.f) : ImVec4(0.6f, 0.85f, 0.6f, 1.f),
                                "  %s", m_status.c_str());
+
+        if (m_autosave.hasNotice())
+            gui::drawAutosaveToast(m_autosave.noticeText(), m_autosave.noticeRemainingSeconds());
 
         ImGui::End();
     }

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "core/AutosaveTimer.hpp"
 #include "core/State.hpp"
 #include "gui/editor/BestiaryPanel.hpp"
 #include "gui/editor/NodeInspector.hpp"
@@ -26,7 +27,7 @@ namespace dnd::core
         void onExit() override;
 
         void handleEvent(const sf::Event &event) override;
-        void update(sf::Time) override {}
+        void update(sf::Time dt) override;
         void drawUi() override;
         void render(sf::RenderWindow &) override {}
 
@@ -70,6 +71,7 @@ namespace dnd::core
         std::string m_documentPath;                          ///< файл открытого сценария ("" — ещё не сохранён)
         std::string m_lastPath;                              ///< последний файл в диалогах (для стартовой папки)
         std::string m_savedSnapshot;
+        AutosaveTimer m_autosave;
         std::string m_status;
         bool m_statusIsError = false;
 

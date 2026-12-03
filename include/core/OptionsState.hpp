@@ -27,6 +27,7 @@ namespace dnd::core
         void applyScale();
         void drawDisplaySection();
         void drawInterfaceSection();
+        void drawAutosaveSection();
         void drawDirectoriesSection();
 
         void saveSettings();
@@ -42,6 +43,9 @@ namespace dnd::core
 
         bool m_autoUiScale = true;
         float m_uiScale = 1.5f;
+
+        bool m_autosaveEnabled = false;
+        int m_autosaveIntervalMinutes = 5;
 
         std::string m_campaignDir;
         std::string m_saveDir;

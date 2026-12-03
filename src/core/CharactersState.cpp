@@ -33,11 +33,38 @@ namespace dnd::core
         m_previousScale = ImGui::GetIO().FontGlobalScale;
         applyAdaptiveScale();
         entities::registerRosterItems(context().roster);
+        m_autosave.reset(scenario::CharacterSerializer::rosterToJson(context().roster).dump());
     }
 
     void CharactersState::onExit()
     {
         ImGui::GetIO().FontGlobalScale = m_previousScale;
+    }
+
+    void CharactersState::update(sf::Time dt)
+    {
+        const AppConfig &cfg = context().config;
+        if (!m_autosave.step(dt, cfg.autosaveEnabled, cfg.autosaveIntervalMinutes))
+            return;
+
+        const entities::Roster &roster = context().roster;
+        const std::string current = scenario::CharacterSerializer::rosterToJson(roster).dump();
+        if (!m_autosave.needsSave(current))
+            return;
+
+        const fs::path target = !m_partyPath.empty()
+                                    ? fs::u8path(m_partyPath)
+                                    : autosaveFilePath(cfg, "autosave_party.dndch");
+        std::string err;
+        if (scenario::CharacterSerializer::saveRosterToFile(roster, target, &err))
+        {
+            m_autosave.markAutosaved(current, "Auto-saved: " + target.filename().u8string());
+            m_status = "Auto-saved: " + target.u8string();
+        }
+        else
+        {
+            m_status = "Auto-save failed: " + err;
+        }
     }
 
     void CharactersState::handleEvent(const sf::Event &event)
@@ -138,6 +165,9 @@ namespace dnd::core
         if (added >= 0)
             m_sheet.select(added);
 
+        if (m_autosave.hasNotice())
+            gui::drawAutosaveToast(m_autosave.noticeText(), m_autosave.noticeRemainingSeconds());
+
         ImGui::End();
     }
 
@@ -156,6 +186,7 @@ namespace dnd::core
         if (scenario::CharacterSerializer::saveRosterToFile(roster, *picked.path, &err))
         {
             m_partyPath = picked.path->u8string();
+            m_autosave.markSaved(scenario::CharacterSerializer::rosterToJson(roster).dump());
             m_status = "Saved: " + m_partyPath;
         }
         else
@@ -178,6 +209,7 @@ namespace dnd::core
             roster = std::move(loaded);
             m_sheet.select(0);
             m_partyPath = picked.path->u8string();
+            m_autosave.reset(scenario::CharacterSerializer::rosterToJson(roster).dump());
             m_status = "Loaded: " + m_partyPath;
         }
         else

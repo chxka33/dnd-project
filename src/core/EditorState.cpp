@@ -3,6 +3,7 @@
 #include "core/Application.hpp"
 #include "core/UiScale.hpp"
 #include "entities/ItemPresets.hpp"
+#include "gui/Widgets.hpp"
 #include "gui/editor/EditorOps.hpp"
 #include "gui/editor/EditorWidgets.hpp"
 #include "scenario/CharacterSerializer.hpp"
@@ -55,6 +56,41 @@ namespace dnd::core
         ImGui::GetIO().FontGlobalScale = m_previousScale;
     }
 
+    void EditorState::update(sf::Time dt)
+    {
+        const AppConfig &cfg = context().config;
+        if (!m_autosave.step(dt, cfg.autosaveEnabled, cfg.autosaveIntervalMinutes))
+            return;
+
+        const std::string current = snapshot();
+        if (!m_autosave.needsSave(current))
+            return;
+
+        if (!m_documentPath.empty())
+        {
+            if (saveTo(m_documentPath))
+            {
+                const std::string fileName = std::filesystem::u8path(m_documentPath).filename().u8string();
+                m_autosave.markAutosaved(m_savedSnapshot, "Auto-saved: " + fileName);
+                setStatus("Auto-saved: " + m_documentPath, false);
+            }
+            return;
+        }
+
+        const std::filesystem::path target = autosaveFilePath(cfg, "autosave_scenario.dndsc");
+        std::string error;
+        if (ScenarioSerializer::saveToFile(m_graph, target, &error))
+        {
+            m_savedSnapshot = current;
+            m_autosave.markAutosaved(current, "Auto-saved: " + target.filename().u8string());
+            setStatus("Auto-saved: " + target.u8string(), false);
+        }
+        else
+        {
+            setStatus("Auto-save failed: " + error, true);
+        }
+    }
+
     void EditorState::applyAdaptiveScale()
     {
         applyUiScale(context().window.getSize(), context().config.uiScale);
@@ -102,6 +138,7 @@ namespace dnd::core
         m_bestiary.reset();
         m_documentPath.clear();
         m_savedSnapshot = snapshot();
+        m_autosave.reset(m_savedSnapshot);
     }
 
     bool EditorState::saveTo(const std::string &path)
@@ -115,6 +152,7 @@ namespace dnd::core
         m_documentPath = path;
         m_lastPath = path;
         m_savedSnapshot = snapshot();
+        m_autosave.markSaved(m_savedSnapshot);
         setStatus("Saved: " + path, false);
         return true;
     }
@@ -175,6 +213,7 @@ namespace dnd::core
         m_documentPath = path;
         m_lastPath = path;
         m_savedSnapshot = snapshot();
+        m_autosave.reset(m_savedSnapshot);
         setStatus("Loaded: " + path, false);
     }
 
@@ -486,6 +525,8 @@ namespace dnd::core
                                "  %s", m_status.c_str());
 
         drawModals();
+        if (m_autosave.hasNotice())
+            gui::drawAutosaveToast(m_autosave.noticeText(), m_autosave.noticeRemainingSeconds());
         ImGui::End();
     }
 

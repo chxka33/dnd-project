@@ -50,6 +50,13 @@ namespace dnd::core
             return std::min(value, 16384u);
         }
 
+        int clampAutosaveInterval(long long value)
+        {
+            return static_cast<int>(std::clamp<long long>(value,
+                                                          AppConfig::kMinAutosaveIntervalMinutes,
+                                                          AppConfig::kMaxAutosaveIntervalMinutes));
+        }
+
         bool readNonNegativeInteger(const nlohmann::json &value, long long &out)
         {
             if (value.is_number_unsigned())
@@ -135,6 +142,24 @@ namespace dnd::core
                 if (paths.contains("saves") && paths["saves"].is_string())
                     config.saveDir = paths["saves"].get<std::string>();
             }
+
+            if (j.contains("autosave") && j["autosave"].is_object())
+            {
+                const nlohmann::json &autosave = j["autosave"];
+                if (autosave.contains("enabled") && autosave["enabled"].is_boolean())
+                    config.autosaveEnabled = autosave["enabled"].get<bool>();
+                long long interval = 0;
+                if (autosave.contains("intervalMinutes") &&
+                    readNonNegativeInteger(autosave["intervalMinutes"], interval) && interval > 0)
+                {
+                    config.autosaveIntervalMinutes = clampAutosaveInterval(interval);
+                }
+                else if (autosave.contains("intervalSeconds") &&
+                         readNonNegativeInteger(autosave["intervalSeconds"], interval) && interval > 0)
+                {
+                    config.autosaveIntervalMinutes = clampAutosaveInterval((interval + 59) / 60);
+                }
+            }
         }
         catch (const std::exception &e)
         {
@@ -161,6 +186,9 @@ namespace dnd::core
         j["paths"] = {
             {"campaigns", config.campaignDir},
             {"saves", config.saveDir}};
+        j["autosave"] = {
+            {"enabled", config.autosaveEnabled},
+            {"intervalMinutes", clampAutosaveInterval(config.autosaveIntervalMinutes)}};
 
         std::error_code ec;
         if (filePath.has_parent_path())

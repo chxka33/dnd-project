@@ -46,4 +46,7 @@ namespace dnd::gui
     /// где был OpenPopup(popupId). Возвращает true один раз — когда пользователь нажал "Remove".
     bool confirmRemovePopup(const char *popupId, const std::string &name);
 
+    /// Зелёное всплывающее уведомление об автосохранении в правом верхнем углу экрана.
+    void drawAutosaveToast(const std::string &text, float remainingSeconds);
+
 } // namespace dnd::gui

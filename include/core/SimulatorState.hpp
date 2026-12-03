@@ -1,5 +1,6 @@
 #pragma once
 
+#include "core/AutosaveTimer.hpp"
 #include "core/State.hpp"
 #include "gui/CharacterSheetPanel.hpp"
 #include "gui/CombatPanel.hpp"
@@ -31,7 +32,7 @@ namespace dnd::core
         void onExit() override;
 
         void handleEvent(const sf::Event &event) override;
-        void update(sf::Time) override {}
+        void update(sf::Time dt) override;
         void drawUi() override;
         void render(sf::RenderWindow &) override {}
 
@@ -52,6 +53,7 @@ namespace dnd::core
         void applyAdaptiveScale();
         void setStatus(std::string text, bool error);
         void flushCombatEvents();
+        std::string sessionSnapshot();
 
         simulator::SessionRunner m_runner;
         utils::Random m_rng;
@@ -64,6 +66,7 @@ namespace dnd::core
         std::string m_scenarioPath;
         std::string m_partyPath;
         std::string m_sessionPath;
+        AutosaveTimer m_autosave;
         std::string m_note;
         std::string m_status;
         bool m_statusIsError = false;

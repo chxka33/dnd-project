@@ -185,4 +185,35 @@ namespace dnd::gui
         return confirmed;
     }
 
+    void drawAutosaveToast(const std::string &text, float remainingSeconds)
+    {
+        if (remainingSeconds <= 0.f || text.empty())
+            return;
+
+        const float alpha = std::clamp(remainingSeconds / 0.4f, 0.f, 1.f);
+        const ImGuiViewport *viewport = ImGui::GetMainViewport();
+        const float pad = ImGui::GetFontSize();
+        const ImVec2 pos(viewport->WorkPos.x + viewport->WorkSize.x - pad,
+                         viewport->WorkPos.y + pad);
+
+        ImGui::SetNextWindowPos(pos, ImGuiCond_Always, ImVec2(1.f, 0.f));
+        ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 1.5f);
+        ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 6.f);
+        ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(0.08f, 0.22f, 0.11f, 0.92f * alpha));
+        ImGui::PushStyleColor(ImGuiCol_Border, ImVec4(0.32f, 0.85f, 0.42f, 0.95f * alpha));
+
+        constexpr ImGuiWindowFlags kToastFlags = ImGuiWindowFlags_NoDecoration |
+                                                 ImGuiWindowFlags_AlwaysAutoResize |
+                                                 ImGuiWindowFlags_NoSavedSettings |
+                                                 ImGuiWindowFlags_NoFocusOnAppearing |
+                                                 ImGuiWindowFlags_NoNav |
+                                                 ImGuiWindowFlags_NoInputs;
+        if (ImGui::Begin("##autosave_toast", nullptr, kToastFlags))
+            ImGui::TextColored(ImVec4(0.45f, 0.95f, 0.55f, alpha), "%s", text.c_str());
+        ImGui::End();
+
+        ImGui::PopStyleColor(2);
+        ImGui::PopStyleVar(2);
+    }
+
 } // namespace dnd::gui

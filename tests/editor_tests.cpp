@@ -1,5 +1,7 @@
 #include <catch2/catch_test_macros.hpp>
 
+#include "core/AutosaveTimer.hpp"
+#include "core/SettingsSerializer.hpp"
 #include "gui/editor/EditorOps.hpp"
 #include "scenario/ChoiceNode.hpp"
 #include "scenario/RandomNode.hpp"
@@ -298,4 +300,79 @@ TEST_CASE("FileManager: выбор действия для файла, папк�
     CHECK(dnd::utils::resolveSaveLocationTarget(sampleFile) == sampleFile);
     CHECK(dnd::utils::resolveSaveLocationTarget(tempRoot / "deleted.dndsc") == tempRoot);
     CHECK(dnd::utils::resolveSaveLocationTarget(fs::path{}) == dnd::utils::executableDir());
+}
+
+TEST_CASE("AutosaveTimer и SettingsSerializer: настройка произвольного интервала и срабатывание", "[core][autosave]")
+{
+    namespace fs = std::filesystem;
+
+    struct TempDirGuard
+    {
+        fs::path root;
+        explicit TempDirGuard(fs::path p) : root(std::move(p)) {}
+        ~TempDirGuard()
+        {
+            std::error_code ec;
+            fs::remove_all(root, ec);
+        }
+    };
+
+    std::error_code ec;
+    const fs::path tempRoot = fs::temp_directory_path(ec) / "dnd_project_autosave_test";
+    REQUIRE_FALSE(ec);
+    fs::remove_all(tempRoot, ec);
+    REQUIRE(fs::create_directories(tempRoot, ec));
+    TempDirGuard guard(tempRoot);
+
+    dnd::core::AutosaveTimer timer;
+    timer.reset("v1");
+    CHECK_FALSE(timer.needsSave("v1"));
+    CHECK(timer.needsSave("v2"));
+
+    // Когда автосохранение выключено, время сбрасывается и триггер не срабатывает.
+    CHECK_FALSE(timer.step(sf::seconds(12.f), false, 5));
+    CHECK(timer.elapsed() == sf::Time::Zero);
+
+    // Произвольный интервал (например, 3 минуты = 180 секунд).
+    CHECK_FALSE(timer.step(sf::seconds(120.f), true, 3));
+    CHECK_FALSE(timer.step(sf::seconds(59.f), true, 3));
+    CHECK(timer.step(sf::seconds(1.5f), true, 3));
+    CHECK(timer.elapsed().asSeconds() < 1.f);
+
+    timer.markAutosaved("v2", "Auto-saved: party.dndch");
+    CHECK_FALSE(timer.needsSave("v2"));
+    CHECK(timer.elapsed() == sf::Time::Zero);
+    REQUIRE(timer.hasNotice());
+    CHECK(timer.noticeRemainingSeconds() == dnd::core::AutosaveTimer::kNoticeDurationSeconds);
+    CHECK(timer.noticeText() == "Auto-saved: party.dndch");
+
+    // Уведомление держится ~3 секунды, затем исчезает.
+    CHECK_FALSE(timer.step(sf::seconds(2.5f), true, 3));
+    CHECK(timer.hasNotice());
+    CHECK_FALSE(timer.step(sf::seconds(0.6f), true, 3));
+    CHECK_FALSE(timer.hasNotice());
+    CHECK(timer.noticeText().empty());
+
+    timer.markAutosaved("v3", "Auto-saved: party.dndch");
+    REQUIRE(timer.hasNotice());
+    timer.markSaved("v3");
+    CHECK_FALSE(timer.hasNotice());
+
+    dnd::core::AppConfig cfg;
+    CHECK(dnd::core::autosaveFilePath(cfg, "autosave_party.dndch") ==
+          dnd::utils::executableDir() / "autosave_party.dndch");
+    cfg.saveDir = tempRoot.u8string();
+    CHECK(dnd::core::autosaveFilePath(cfg, "autosave_party.dndch") ==
+          tempRoot / "autosave_party.dndch");
+
+    cfg.autosaveEnabled = true;
+    cfg.autosaveIntervalMinutes = 7;
+    const fs::path settingsPath = tempRoot / "settings.json";
+    std::string err;
+    REQUIRE(dnd::core::SettingsSerializer::save(cfg, settingsPath, &err));
+
+    dnd::core::AppConfig loaded;
+    REQUIRE(dnd::core::SettingsSerializer::load(loaded, settingsPath, &err));
+    CHECK(loaded.autosaveEnabled);
+    CHECK(loaded.autosaveIntervalMinutes == 7);
 }
