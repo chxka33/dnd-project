@@ -9,7 +9,6 @@
 #include "scenario/ScenarioSerializer.hpp"
 #include "utils/ExecutablePath.hpp"
 #include "utils/FileDialog.hpp"
-#include "utils/FileManager.hpp"
 
 #include <SFML/Graphics/RenderWindow.hpp>
 #include <SFML/Window/Keyboard.hpp>
@@ -229,15 +228,6 @@ namespace dnd::core
         ImGui::SameLine();
         if (ImGui::Button("Load"))
             requestAction(Pending::Load);
-        ImGui::SameLine();
-        if (ImGui::Button(utils::openInFileManagerLabel()))
-        {
-            const std::filesystem::path target =
-                std::filesystem::u8path(m_documentPath.empty() ? m_lastPath : m_documentPath);
-            std::string err;
-            if (!utils::openSaveLocationInFileManager(target, &err))
-                setStatus(std::string("Cannot open ") + utils::fileManagerName() + ": " + err, true);
-        }
         if (!m_documentPath.empty())
         {
             ImGui::SameLine();
