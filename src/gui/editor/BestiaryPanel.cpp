@@ -201,12 +201,6 @@ namespace dnd::gui::editor
             ImGui::TextColored(proficient ? kGood : kMuted, "Save %+d%s", saveBonus, proficient ? " *" : "");
         }
         ImGui::EndTable();
-
-        if (ImGui::Button("Standard array (15 14 13 12 10 8)"))
-        {
-            enemy.abilities = entities::AbilityScores(15, 14, 13, 12, 10, 8);
-            enemy.recalculateStats();
-        }
     }
 
     void BestiaryPanel::drawInventory(EnemyTemplate &enemy)

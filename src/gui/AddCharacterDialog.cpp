@@ -60,8 +60,6 @@ namespace dnd::gui
                 m_scores[i] = std::clamp(m_scores[i], AbilityScores::kMinScore, AbilityScores::kMaxScore);
                 ImGui::PopID();
             }
-            if (ImGui::Button("Standard array (15 14 13 12 10 8)"))
-                m_scores = {15, 14, 13, 12, 10, 8};
 
             ImGui::Separator();
             if (ImGui::Button("Add"))
