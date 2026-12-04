@@ -3,7 +3,6 @@
 #include "core/Application.hpp"
 #include "core/SettingsSerializer.hpp"
 #include "core/UiScale.hpp"
-#include "utils/ExecutablePath.hpp"
 
 #include <SFML/Graphics/RenderWindow.hpp>
 #include <SFML/Window/Keyboard.hpp>
@@ -12,7 +11,6 @@
 #include <imgui.h>
 
 #include <algorithm>
-#include <cstdio>
 #include <filesystem>
 #include <utility>
 
@@ -70,16 +68,6 @@ namespace dnd::core
             }
         }
 
-        std::string fallbackCampaignDir()
-        {
-            return (utils::executableDir() / "campaigns").string();
-        }
-
-        std::string fallbackSaveDir()
-        {
-            return utils::executableDir().string();
-        }
-
     } // namespace
 
     void OptionsState::onEnter()
@@ -96,8 +84,10 @@ namespace dnd::core
                         ? automaticUiScale(context().window.getSize())
                         : std::clamp(config.uiScale, kUiMinScale, kUiMaxScale);
 
-        m_campaignDir = config.campaignDir.empty() ? fallbackCampaignDir() : config.campaignDir;
-        m_saveDir = config.saveDir.empty() ? fallbackSaveDir() : config.saveDir;
+        m_autosaveEnabled = config.autosaveEnabled;
+        m_autosaveIntervalMinutes = std::clamp(config.autosaveIntervalMinutes,
+                                               AppConfig::kMinAutosaveIntervalMinutes,
+                                               AppConfig::kMaxAutosaveIntervalMinutes);
 
         m_status.clear();
         m_statusIsError = false;
@@ -106,6 +96,12 @@ namespace dnd::core
 
     void OptionsState::onExit()
     {
+        m_autosaveIntervalMinutes = std::clamp(m_autosaveIntervalMinutes,
+                                               AppConfig::kMinAutosaveIntervalMinutes,
+                                               AppConfig::kMaxAutosaveIntervalMinutes);
+        context().config.autosaveEnabled = m_autosaveEnabled;
+        context().config.autosaveIntervalMinutes = m_autosaveIntervalMinutes;
+
         // Настройки пишутся на диск только при выходе из этого экрана,
         // а не после каждого изменения ползунка или переключателя.
         saveSettings();
@@ -154,7 +150,7 @@ namespace dnd::core
         ImGui::BeginChild("options_content", ImVec2(0.f, 0.f), false);
         drawDisplaySection();
         drawInterfaceSection();
-        drawDirectoriesSection();
+        drawAutosaveSection();
 
         ImGui::Separator();
         if (ImGui::Button("Restore defaults"))
@@ -284,25 +280,52 @@ namespace dnd::core
         }
     }
 
-    void OptionsState::drawDirectoriesSection()
+    void OptionsState::drawAutosaveSection()
     {
-        ImGui::SeparatorText("Folders");
-        ImGui::TextWrapped("Placeholder: file dialogs currently use the folder next to the executable. "
-                           "Custom data directories will be connected later.");
+        ImGui::SeparatorText("Autosave");
 
-        char campaigns[512];
-        char saves[512];
-        std::snprintf(campaigns, sizeof(campaigns), "%s", m_campaignDir.c_str());
-        std::snprintf(saves, sizeof(saves), "%s", m_saveDir.c_str());
+        if (ImGui::Checkbox("Enable autosave", &m_autosaveEnabled))
+            context().config.autosaveEnabled = m_autosaveEnabled;
 
-        ImGui::BeginDisabled();
-        ImGui::TextUnformatted("Campaigns folder");
-        ImGui::SetNextItemWidth(-FLT_MIN);
-        ImGui::InputText("##campaigns_dir", campaigns, sizeof(campaigns), ImGuiInputTextFlags_ReadOnly);
-        ImGui::TextUnformatted("Saves folder");
-        ImGui::SetNextItemWidth(-FLT_MIN);
-        ImGui::InputText("##saves_dir", saves, sizeof(saves), ImGuiInputTextFlags_ReadOnly);
-        ImGui::EndDisabled();
+        if (m_autosaveEnabled)
+        {
+            ImGui::SetNextItemWidth(ImGui::GetFontSize() * 10.f);
+            if (ImGui::InputInt("Interval (minutes)", &m_autosaveIntervalMinutes, 1, 5))
+            {
+                m_autosaveIntervalMinutes = std::clamp(m_autosaveIntervalMinutes,
+                                                       0,
+                                                       AppConfig::kMaxAutosaveIntervalMinutes);
+                if (m_autosaveIntervalMinutes >= AppConfig::kMinAutosaveIntervalMinutes)
+                    context().config.autosaveIntervalMinutes = m_autosaveIntervalMinutes;
+            }
+            if (ImGui::IsItemDeactivatedAfterEdit())
+            {
+                m_autosaveIntervalMinutes = std::clamp(m_autosaveIntervalMinutes,
+                                                       AppConfig::kMinAutosaveIntervalMinutes,
+                                                       AppConfig::kMaxAutosaveIntervalMinutes);
+                context().config.autosaveIntervalMinutes = m_autosaveIntervalMinutes;
+            }
+
+            const int shown = std::clamp(m_autosaveIntervalMinutes,
+                                         AppConfig::kMinAutosaveIntervalMinutes,
+                                         AppConfig::kMaxAutosaveIntervalMinutes);
+            const int hours = shown / 60;
+            const int mins = shown % 60;
+            if (hours > 0 && mins > 0)
+                ImGui::TextDisabled("Saves open changes every %d h %d min (min %d min).",
+                                    hours, mins, AppConfig::kMinAutosaveIntervalMinutes);
+            else if (hours > 0)
+                ImGui::TextDisabled("Saves open changes every %d h (min %d min).",
+                                    hours, AppConfig::kMinAutosaveIntervalMinutes);
+            else
+                ImGui::TextDisabled("Saves open changes every %d min (min %d min).",
+                                    mins, AppConfig::kMinAutosaveIntervalMinutes);
+            ImGui::TextDisabled("Updates the active file, or autosave_* in the saves folder if not saved yet.");
+        }
+        else
+        {
+            ImGui::TextDisabled("Disabled. Turn on to automatically save scenarios, parties, and sessions.");
+        }
     }
 
     void OptionsState::saveSettings()
@@ -325,11 +348,13 @@ namespace dnd::core
         m_autoUiScale = true;
         m_uiScale = automaticUiScale(context().window.getSize());
 
-        m_campaignDir = fallbackCampaignDir();
-        m_saveDir = fallbackSaveDir();
+        m_autosaveEnabled = defaults.autosaveEnabled;
+        m_autosaveIntervalMinutes = defaults.autosaveIntervalMinutes;
 
         AppConfig &config = context().config;
         config.uiScale = 0.f;
+        config.autosaveEnabled = defaults.autosaveEnabled;
+        config.autosaveIntervalMinutes = defaults.autosaveIntervalMinutes;
         config.campaignDir.clear();
         config.saveDir.clear();
         applyScale();

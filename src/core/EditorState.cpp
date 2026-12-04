@@ -3,11 +3,13 @@
 #include "core/Application.hpp"
 #include "core/UiScale.hpp"
 #include "entities/ItemPresets.hpp"
+#include "gui/Widgets.hpp"
 #include "gui/editor/EditorOps.hpp"
 #include "gui/editor/EditorWidgets.hpp"
 #include "scenario/CharacterSerializer.hpp"
 #include "scenario/ScenarioSerializer.hpp"
 #include "utils/ExecutablePath.hpp"
+#include "utils/FileDialog.hpp"
 
 #include <SFML/Graphics/RenderWindow.hpp>
 #include <SFML/Window/Keyboard.hpp>
@@ -15,7 +17,6 @@
 #include <imgui.h>
 
 #include <algorithm>
-#include <cstdio>
 #include <filesystem>
 #include <system_error>
 #include <utility>
@@ -53,6 +54,41 @@ namespace dnd::core
     void EditorState::onExit()
     {
         ImGui::GetIO().FontGlobalScale = m_previousScale;
+    }
+
+    void EditorState::update(sf::Time dt)
+    {
+        const AppConfig &cfg = context().config;
+        if (!m_autosave.step(dt, cfg.autosaveEnabled, cfg.autosaveIntervalMinutes))
+            return;
+
+        const std::string current = snapshot();
+        if (!m_autosave.needsSave(current))
+            return;
+
+        if (!m_documentPath.empty())
+        {
+            if (saveTo(m_documentPath))
+            {
+                const std::string fileName = std::filesystem::u8path(m_documentPath).filename().u8string();
+                m_autosave.markAutosaved(m_savedSnapshot, "Auto-saved: " + fileName);
+                setStatus("Auto-saved: " + m_documentPath, false);
+            }
+            return;
+        }
+
+        const std::filesystem::path target = autosaveFilePath(cfg, "autosave_scenario.dndsc");
+        std::string error;
+        if (ScenarioSerializer::saveToFile(m_graph, target, &error))
+        {
+            m_savedSnapshot = current;
+            m_autosave.markAutosaved(current, "Auto-saved: " + target.filename().u8string());
+            setStatus("Auto-saved: " + target.u8string(), false);
+        }
+        else
+        {
+            setStatus("Auto-save failed: " + error, true);
+        }
     }
 
     void EditorState::applyAdaptiveScale()
@@ -101,61 +137,70 @@ namespace dnd::core
         m_canvas.fitToContent();
         m_bestiary.reset();
         m_documentPath.clear();
-        std::snprintf(m_fileName, sizeof(m_fileName), "%s", "new_scenario");
-        m_path = (utils::executableDir() / "new_scenario.dndsc").string();
         m_savedSnapshot = snapshot();
+        m_autosave.reset(m_savedSnapshot);
     }
-
-    namespace
-    {
-        bool fileExists(const std::string &path)
-        {
-            std::error_code ec;
-            return std::filesystem::exists(path, ec);
-        }
-    } // namespace
 
     bool EditorState::saveTo(const std::string &path)
     {
         std::string error;
-        if (!ScenarioSerializer::saveToFile(m_graph, path, &error))
+        if (!ScenarioSerializer::saveToFile(m_graph, std::filesystem::u8path(path), &error))
         {
             setStatus("Save failed: " + error, true);
             return false;
         }
         m_documentPath = path;
-        m_path = path;
-        const std::string stem = std::filesystem::path(path).stem().string();
-        if (!stem.empty())
-            std::snprintf(m_fileName, sizeof(m_fileName), "%s", stem.c_str());
+        m_lastPath = path;
         m_savedSnapshot = snapshot();
+        m_autosave.markSaved(m_savedSnapshot);
         setStatus("Saved: " + path, false);
         return true;
     }
 
-    /// Кнопка «Save»: если в поле указан другой, уже существующий файл — сначала спрашиваем.
-    void EditorState::requestSave()
+    /// «Save»: в уже открытый файл без вопросов, иначе — как «Save as...».
+    bool EditorState::save()
     {
-        if (m_path != m_documentPath && fileExists(m_path))
-        {
-            m_openOverwritePopup = true;
-        }
-        else if (saveTo(m_path) && m_pending != Pending::None)
-        {
-            performAction(m_pending);
-        }
+        return canQuickSave() ? saveTo(m_documentPath) : saveAs();
     }
 
-    /// «Save» в окне несохранённых изменений доступен, только если он не затрёт чужой файл.
+    /// «Save as...»: системное окно сохранения (ОС сама спросит о перезаписи).
+    bool EditorState::saveAs()
+    {
+        namespace fs = std::filesystem;
+        const fs::path last = fs::u8path(m_documentPath.empty() ? m_lastPath : m_documentPath);
+        std::string name = last.empty() ? std::string() : last.stem().u8string();
+        if (name.empty())
+            name = m_graph.title.empty() || m_graph.title == "Untitled scenario" ? "new_scenario" : m_graph.title;
+
+        const utils::FileDialogResult picked = utils::saveFileDialog(utils::kScenarioFile, utils::dialogStartDir(last), name);
+        if (!picked.error.empty())
+            setStatus("File dialog failed: " + picked.error, true);
+        if (!picked.path)
+            return false;
+        return saveTo(picked.path->u8string());
+    }
+
+    /// «Save» в окне несохранённых изменений сохраняет в открытый файл без диалога.
     bool EditorState::canQuickSave() const
     {
         return !m_documentPath.empty();
     }
 
-    void EditorState::loadScenario()
+    void EditorState::openScenario()
+    {
+        namespace fs = std::filesystem;
+        const fs::path last = fs::u8path(m_documentPath.empty() ? m_lastPath : m_documentPath);
+        const utils::FileDialogResult picked = utils::openFileDialog(utils::kScenarioFile, utils::dialogStartDir(last));
+        if (!picked.error.empty())
+            setStatus("File dialog failed: " + picked.error, true);
+        if (picked.path)
+            loadScenario(picked.path->u8string());
+    }
+
+    void EditorState::loadScenario(const std::string &path)
     {
         std::string error;
-        std::unique_ptr<ScenarioGraph> loaded = ScenarioSerializer::loadFromFile(m_path, &error);
+        std::unique_ptr<ScenarioGraph> loaded = ScenarioSerializer::loadFromFile(std::filesystem::u8path(path), &error);
         if (!loaded)
         {
             setStatus("Load failed: " + error, true);
@@ -165,12 +210,11 @@ namespace dnd::core
         m_canvas.clearSelection();
         m_canvas.fitToContent();
         m_bestiary.reset();
-        m_documentPath = m_path;
-        const std::string stem = std::filesystem::path(m_path).stem().string();
-        if (!stem.empty())
-            std::snprintf(m_fileName, sizeof(m_fileName), "%s", stem.c_str());
+        m_documentPath = path;
+        m_lastPath = path;
         m_savedSnapshot = snapshot();
-        setStatus("Loaded: " + m_path, false);
+        m_autosave.reset(m_savedSnapshot);
+        setStatus("Loaded: " + path, false);
     }
 
     void EditorState::requestAction(Pending action)
@@ -197,7 +241,7 @@ namespace dnd::core
             setStatus("New scenario", false);
             break;
         case Pending::Load:
-            m_openLoadPopup = true;
+            openScenario();
             break;
         case Pending::None:
             break;
@@ -208,7 +252,7 @@ namespace dnd::core
 
     void EditorState::drawToolbar()
     {
-        // --- строка 1: файл (всплывающие окна Save / Load, как в Characters) ---
+        // --- строка 1: файл (системные окна открытия / сохранения) ---
         if (ImGui::Button("< Back"))
             requestAction(Pending::Exit);
         ImGui::SameLine();
@@ -216,7 +260,10 @@ namespace dnd::core
             requestAction(Pending::New);
         ImGui::SameLine();
         if (ImGui::Button("Save"))
-            m_openSavePopup = true;
+            save();
+        ImGui::SameLine();
+        if (ImGui::Button("Save as..."))
+            saveAs();
         ImGui::SameLine();
         if (ImGui::Button("Load"))
             requestAction(Pending::Load);
@@ -359,78 +406,7 @@ namespace dnd::core
 
     void EditorState::drawModals()
     {
-        namespace fs = std::filesystem;
-        const fs::path saveDir = utils::executableDir();
         const ImVec2 center = ImGui::GetMainViewport()->GetCenter();
-
-        // --- сохранение сценария (всплывающее окно с указанием пути, как в Characters) ---
-        if (m_openSavePopup)
-        {
-            ImGui::OpenPopup("Save scenario");
-            m_openSavePopup = false;
-        }
-        ImGui::SetNextWindowPos(center, ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
-        if (ImGui::BeginPopupModal("Save scenario", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
-        {
-            ImGui::TextUnformatted("File (extension .dndsc):");
-            ImGui::InputText("##fname", m_fileName, sizeof(m_fileName));
-            if (ImGui::Button("Save"))
-            {
-                std::string name = m_fileName;
-                if (name.empty())
-                    name = "new_scenario";
-                if (fs::path(name).extension() != ".dndsc")
-                    name += ".dndsc";
-                const fs::path inputPath(name);
-                const fs::path path = inputPath.has_parent_path()
-                                          ? utils::executableRelativePath(inputPath)
-                                          : (saveDir / inputPath.filename());
-                m_path = path.string();
-                ImGui::CloseCurrentPopup();
-                requestSave();
-            }
-            ImGui::SameLine();
-            if (ImGui::Button("Cancel"))
-            {
-                m_pending = Pending::None;
-                ImGui::CloseCurrentPopup();
-            }
-            ImGui::EndPopup();
-        }
-
-        // --- загрузка сценария (список файлов в scenarios/, как в Characters) ---
-        if (m_openLoadPopup)
-        {
-            ImGui::OpenPopup("Load scenario");
-            m_openLoadPopup = false;
-        }
-        ImGui::SetNextWindowPos(center, ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
-        if (ImGui::BeginPopupModal("Load scenario", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
-        {
-            std::vector<fs::path> files;
-            std::error_code ec;
-            if (fs::is_directory(saveDir, ec))
-            {
-                for (const auto &entry : fs::directory_iterator(saveDir, ec))
-                    if (entry.is_regular_file() && entry.path().extension() == ".dndsc")
-                        files.push_back(entry.path());
-                std::sort(files.begin(), files.end());
-            }
-            if (files.empty())
-                ImGui::TextUnformatted("No saved .dndsc files found.");
-            for (const auto &p : files)
-            {
-                if (ImGui::Selectable(p.filename().string().c_str()))
-                {
-                    m_path = p.string();
-                    loadScenario();
-                    ImGui::CloseCurrentPopup();
-                }
-            }
-            if (ImGui::Button("Cancel"))
-                ImGui::CloseCurrentPopup();
-            ImGui::EndPopup();
-        }
 
         // --- несохранённые изменения ---
         if (m_openUnsavedPopup)
@@ -446,24 +422,16 @@ namespace dnd::core
             if (canQuickSave())
                 ImGui::TextDisabled("Save will write to: %s", m_documentPath.c_str());
             else
-                ImGui::TextDisabled("Save will ask for a file name (.dndsc).");
+                ImGui::TextDisabled("Save will ask where to store the file (.dndsc).");
             ImGui::Separator();
 
             if (ImGui::Button("Save"))
             {
                 ImGui::CloseCurrentPopup();
-                if (canQuickSave())
-                {
-                    const Pending action = m_pending;
-                    if (saveTo(m_documentPath))
-                        performAction(action);
-                    else
-                        m_pending = Pending::None;
-                }
-                else
-                {
-                    m_openSavePopup = true;
-                }
+                const Pending action = m_pending;
+                m_pending = Pending::None;
+                if (save())
+                    performAction(action);
             }
             ImGui::SameLine();
             if (ImGui::Button("Discard"))
@@ -480,34 +448,6 @@ namespace dnd::core
             ImGui::EndPopup();
         }
 
-        // --- перезапись существующего файла ---
-        if (m_openOverwritePopup)
-        {
-            ImGui::OpenPopup("Overwrite file");
-            m_openOverwritePopup = false;
-        }
-        ImGui::SetNextWindowPos(center, ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
-        if (ImGui::BeginPopupModal("Overwrite file", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
-        {
-            ImGui::Text("\"%s\" already exists.", m_path.c_str());
-            ImGui::TextUnformatted("Replace it with the current scenario?");
-            ImGui::Separator();
-            if (ImGui::Button("Overwrite"))
-            {
-                ImGui::CloseCurrentPopup();
-                if (saveTo(m_path) && m_pending != Pending::None)
-                    performAction(m_pending);
-                else
-                    m_pending = Pending::None;
-            }
-            ImGui::SameLine();
-            if (ImGui::Button("Cancel"))
-            {
-                m_pending = Pending::None;
-                ImGui::CloseCurrentPopup();
-            }
-            ImGui::EndPopup();
-        }
 
         // --- удаление сцены ---
         if (m_openDeletePopup)
@@ -585,6 +525,8 @@ namespace dnd::core
                                "  %s", m_status.c_str());
 
         drawModals();
+        if (m_autosave.hasNotice())
+            gui::drawAutosaveToast(m_autosave.noticeText(), m_autosave.noticeRemainingSeconds());
         ImGui::End();
     }
 

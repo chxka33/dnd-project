@@ -327,8 +327,7 @@ namespace dnd::scenario
             j["type"] = toString(node.type());
             j["title"] = node.title;
             j["summary"] = node.summary;
-            j["text"] = node.text;
-            j["dmNotes"] = node.dmNotes;
+            j["situation"] = node.situation;
             j["position"] = serializePosition(node.position);
             j["media"] = serializeMedia(node.media);
 
@@ -570,10 +569,22 @@ namespace dnd::scenario
 
                 // Общие поля узла
                 node->summary = nodeJ.value("summary", "");
-                node->dmNotes = nodeJ.value("dmNotes", "");
-
-                if (nodeJ.contains("text") && nodeJ["text"].is_string())
-                    node->text = nodeJ["text"].get<std::string>();
+                if (nodeJ.contains("situation") && nodeJ["situation"].is_string())
+                {
+                    node->situation = nodeJ["situation"].get<std::string>();
+                }
+                else
+                {
+                    // Старые файлы: текст для игроков и заметки Мастера объединяются в описание ситуации.
+                    auto legacy = [&](const char *key)
+                    {
+                        return nodeJ.contains(key) && nodeJ[key].is_string() ? nodeJ[key].get<std::string>()
+                                                                             : std::string{};
+                    };
+                    const std::string text = legacy("text");
+                    const std::string notes = legacy("dmNotes");
+                    node->situation = text.empty() || notes.empty() ? text + notes : text + "\n\n" + notes;
+                }
                 if (nodeJ.contains("position"))
                     node->position = deserializePosition(nodeJ["position"]);
                 if (nodeJ.contains("media"))

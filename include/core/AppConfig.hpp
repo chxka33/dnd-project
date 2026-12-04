@@ -22,6 +22,13 @@ namespace dnd::core
         std::string campaignDir;
         std::string saveDir;
 
+        static constexpr int kMinAutosaveIntervalMinutes = 1;
+        static constexpr int kMaxAutosaveIntervalMinutes = 1440;
+
+        /// Автосохранение файлов с заданным интервалом в минутах.
+        bool autosaveEnabled = false;
+        int autosaveIntervalMinutes = 5;
+
         enum class ScreenMode
         {
             Windowed,

@@ -1,6 +1,7 @@
 #include "core/SimulatorState.hpp"
 
 #include "core/Application.hpp"
+#include "core/UiScale.hpp"
 #include "entities/ItemPresets.hpp"
 #include "gui/Widgets.hpp"
 #include "gui/editor/EditorWidgets.hpp"
@@ -8,14 +9,14 @@
 #include "scenario/ChoiceNode.hpp"
 #include "scenario/RandomNode.hpp"
 #include "scenario/StoryNode.hpp"
-#include "utils/ExecutablePath.hpp"
+#include "utils/FileDialog.hpp"
 
 #include <SFML/Graphics/RenderWindow.hpp>
 #include <SFML/Window/Keyboard.hpp>
 
 #include <algorithm>
 #include <filesystem>
-#include <system_error>
+#include <utility>
 #include <vector>
 
 namespace dnd::core
@@ -27,7 +28,6 @@ namespace dnd::core
     {
         const ImVec4 kMuted(0.65f, 0.65f, 0.65f, 1.f);
         const ImVec4 kAccent(0.95f, 0.80f, 0.35f, 1.f);
-        const ImVec4 kGood(0.35f, 0.80f, 0.40f, 1.f);
         const ImVec4 kBad(0.90f, 0.30f, 0.30f, 1.f);
 
         std::string sceneLabel(const ScenarioGraph &graph, const NodeId &id)
@@ -55,38 +55,24 @@ namespace dnd::core
             }
             return text;
         }
-
-        std::vector<std::filesystem::path> listFiles(const char *extension)
-        {
-            namespace fs = std::filesystem;
-            std::vector<fs::path> files;
-            std::error_code ec;
-            const fs::path dir = utils::executableDir();
-            if (fs::is_directory(dir, ec))
-            {
-                for (const auto &entry : fs::directory_iterator(dir, ec))
-                    if (entry.is_regular_file() && entry.path().extension() == extension)
-                        files.push_back(entry.path());
-                std::sort(files.begin(), files.end());
-            }
-            return files;
-        }
     } // namespace
 
     // ------------------------------------------------------------------ жизненный цикл
 
-    void SimulatorState::applyScale() const
+    void SimulatorState::applyAdaptiveScale()
     {
-        ImGui::GetIO().FontGlobalScale = m_scale;
+        // Тот же масштаб, что и в Characters / Scenario Editor: настраивается в Options.
+        applyUiScale(context().window.getSize(), context().config.uiScale);
     }
 
     void SimulatorState::onEnter()
     {
         m_previousScale = ImGui::GetIO().FontGlobalScale;
-        applyScale();
+        applyAdaptiveScale();
         entities::registerRosterItems(context().roster);
         m_canvas.setReadOnly(true);
         m_canvas.fitToContent();
+        m_autosave.reset(sessionSnapshot());
         setStatus("Load a scenario (.dndsc) to start the session.", false);
         if (m_runner.hasScenario())
             setStatus("Session in progress.", false);
@@ -95,6 +81,39 @@ namespace dnd::core
     void SimulatorState::onExit()
     {
         ImGui::GetIO().FontGlobalScale = m_previousScale;
+    }
+
+    std::string SimulatorState::sessionSnapshot()
+    {
+        return SessionSerializer::toJson(m_runner.exportSaveData(context().roster, m_combat.tracker())).dump();
+    }
+
+    void SimulatorState::update(sf::Time dt)
+    {
+        const AppConfig &cfg = context().config;
+        if (!m_autosave.step(dt, cfg.autosaveEnabled, cfg.autosaveIntervalMinutes))
+            return;
+
+        if (!m_runner.hasScenario() && context().roster.empty())
+            return;
+
+        const std::string current = sessionSnapshot();
+        if (!m_autosave.needsSave(current))
+            return;
+
+        const std::filesystem::path target = !m_sessionPath.empty()
+                                                 ? std::filesystem::u8path(m_sessionPath)
+                                                 : autosaveFilePath(cfg, "autosave_session.dndsav");
+        std::string err;
+        if (m_runner.saveSessionToFile(target, context().roster, m_combat.tracker(), &err))
+        {
+            m_autosave.markAutosaved(current, "Auto-saved: " + target.filename().u8string());
+            setStatus("Auto-saved: " + target.u8string(), false);
+        }
+        else
+        {
+            setStatus("Auto-save failed: " + err, true);
+        }
     }
 
     void SimulatorState::handleEvent(const sf::Event &event)
@@ -126,30 +145,23 @@ namespace dnd::core
 
     void SimulatorState::drawToolbar()
     {
+        // --- строка 1: файлы ---
         if (ImGui::Button("< Back"))
             context().states.requestPop();
         ImGui::SameLine();
         if (ImGui::Button("Load scenario"))
-            m_openLoadScenario = true;
+            openScenario();
         ImGui::SameLine();
         if (ImGui::Button("Load party"))
-            m_openLoadParty = true;
-        if (context().roster.empty())
-        {
-            ImGui::SameLine();
-            if (ImGui::Button("Demo party"))
-            {
-                context().roster.addDemoParty();
-                setStatus("Demo party added.", false);
-            }
-        }
+            openParty();
         ImGui::SameLine();
         if (ImGui::Button("Save session"))
-            m_openSaveSession = true;
+            saveSession();
         ImGui::SameLine();
         if (ImGui::Button("Load session"))
-            m_openLoadSession = true;
-        ImGui::SameLine();
+            openSession();
+
+        // --- строка 2: управление сессией и картой ---
         ImGui::BeginDisabled(!m_runner.hasScenario());
         if (ImGui::Button("Restart"))
         {
@@ -157,7 +169,9 @@ namespace dnd::core
             setStatus("Scenario restarted.", false);
         }
         ImGui::SameLine();
-        if (ImGui::Button("Fit map"))
+        ImGui::TextUnformatted(" | ");
+        ImGui::SameLine();
+        if (ImGui::Button("Fit view"))
             m_canvas.fitToContent();
         ImGui::SameLine();
         if (ImGui::Button("Focus party"))
@@ -167,24 +181,7 @@ namespace dnd::core
         }
         ImGui::EndDisabled();
         ImGui::SameLine();
-        ImGui::TextUnformatted("UI scale");
-        ImGui::SameLine();
-        if (ImGui::Button("-"))
-        {
-            m_scale = std::max(1.0f, m_scale - 0.25f);
-            applyScale();
-        }
-        ImGui::SameLine();
-        if (ImGui::Button("+"))
-        {
-            m_scale = std::min(3.0f, m_scale + 0.25f);
-            applyScale();
-        }
-        if (!m_status.empty())
-        {
-            ImGui::SameLine();
-            ImGui::TextColored(m_statusIsError ? kBad : kGood, "%s", m_status.c_str());
-        }
+        ImGui::Text("Zoom %d%%", static_cast<int>(m_canvas.zoom() * 100.f + 0.5f));
     }
 
     void SimulatorState::drawLog()
@@ -315,7 +312,7 @@ namespace dnd::core
         case NodeType::Choice:
         {
             const auto &choice = static_cast<const ChoiceNode &>(node);
-            ImGui::TextColored(kMuted, "Players choose:");
+            ImGui::TextColored(kMuted, "Choose where the party goes:");
             std::size_t picked = choice.choices().size();
             for (std::size_t i = 0; i < choice.choices().size(); ++i)
             {
@@ -401,23 +398,10 @@ namespace dnd::core
         ImGui::SameLine();
         ImGui::TextColored(kMuted, "[%s]  %s", node->id().c_str(), ed::nodeTypeLabel(node->type()));
 
-        if (!node->text.empty())
+        if (!node->situation.empty())
         {
-            ImGui::TextUnformatted("Read aloud:");
-            ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.92f, 0.88f, 0.75f, 1.f));
-            ImGui::TextWrapped("%s", node->text.c_str());
-            ImGui::PopStyleColor();
-        }
-
-        if (!node->dmNotes.empty())
-        {
-            ImGui::Checkbox("Show DM notes", &m_showDmNotes);
-            if (m_showDmNotes)
-            {
-                ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.75f, 0.85f, 0.95f, 1.f));
-                ImGui::TextWrapped("%s", node->dmNotes.c_str());
-                ImGui::PopStyleColor();
-            }
+            ImGui::SeparatorText("Situation");
+            ImGui::TextWrapped("%s", node->situation.c_str());
         }
 
         if (node->check)
@@ -509,142 +493,108 @@ namespace dnd::core
         ImGui::EndChild();
     }
 
-    void SimulatorState::drawModals()
+    void SimulatorState::openScenario()
     {
         namespace fs = std::filesystem;
-        const fs::path saveDir = utils::executableDir();
-        const ImVec2 center = ImGui::GetMainViewport()->GetCenter();
+        const utils::FileDialogResult picked =
+            utils::openFileDialog(utils::kScenarioFile, utils::dialogStartDir(fs::u8path(m_scenarioPath)));
+        if (!picked.error.empty())
+            setStatus("File dialog failed: " + picked.error, true);
+        if (!picked.path)
+            return;
 
-        auto open = [](bool &flag, const char *name)
+        std::string err;
+        if (m_runner.loadScenario(*picked.path, &err))
         {
-            if (flag)
-            {
-                ImGui::OpenPopup(name);
-                flag = false;
-            }
-        };
-        open(m_openLoadScenario, "Load scenario");
-        open(m_openLoadParty, "Load party");
-        open(m_openSaveSession, "Save session");
-        open(m_openLoadSession, "Load session");
-
-        // --- сценарий ---
-        ImGui::SetNextWindowPos(center, ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
-        if (ImGui::BeginPopupModal("Load scenario", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
-        {
-            const auto files = listFiles(".dndsc");
-            if (files.empty())
-                ImGui::TextUnformatted("No saved .dndsc files found.");
-            for (const auto &p : files)
-            {
-                if (ImGui::Selectable(p.filename().string().c_str()))
-                {
-                    std::string err;
-                    if (m_runner.loadScenario(p, &err))
-                    {
-                        m_canvas.clearSelection();
-                        m_canvas.fitToContent();
-                        m_combat.tracker().clear();
-                        setStatus("Scenario loaded: " + p.filename().string(), false);
-                    }
-                    else
-                        setStatus("Load failed: " + err, true);
-                    ImGui::CloseCurrentPopup();
-                }
-            }
-            if (ImGui::Button("Cancel"))
-                ImGui::CloseCurrentPopup();
-            ImGui::EndPopup();
+            m_scenarioPath = picked.path->u8string();
+            m_canvas.clearSelection();
+            m_canvas.fitToContent();
+            m_combat.tracker().clear();
+            m_autosave.reset(sessionSnapshot());
+            setStatus("Scenario loaded: " + m_scenarioPath, false);
         }
+        else
+            setStatus("Load failed: " + err, true);
+    }
 
-        // --- герои ---
-        ImGui::SetNextWindowPos(center, ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
-        if (ImGui::BeginPopupModal("Load party", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
-        {
-            const auto files = listFiles(".dndch");
-            if (files.empty())
-                ImGui::TextUnformatted("No saved .dndch files found.");
-            for (const auto &p : files)
-            {
-                if (ImGui::Selectable(p.filename().string().c_str()))
-                {
-                    entities::Roster loaded;
-                    std::string err;
-                    if (scenario::CharacterSerializer::loadRosterFromFile(p, loaded, &err))
-                    {
-                        context().roster = std::move(loaded);
-                        m_combat.tracker().clear();
-                        m_sheet.select(0);
-                        setStatus("Party loaded: " + p.filename().string(), false);
-                    }
-                    else
-                        setStatus("Load failed: " + err, true);
-                    ImGui::CloseCurrentPopup();
-                }
-            }
-            if (ImGui::Button("Cancel"))
-                ImGui::CloseCurrentPopup();
-            ImGui::EndPopup();
-        }
+    void SimulatorState::openParty()
+    {
+        namespace fs = std::filesystem;
+        const utils::FileDialogResult picked =
+            utils::openFileDialog(utils::kPartyFile, utils::dialogStartDir(fs::u8path(m_partyPath)));
+        if (!picked.error.empty())
+            setStatus("File dialog failed: " + picked.error, true);
+        if (!picked.path)
+            return;
 
-        // --- сохранение сессии ---
-        ImGui::SetNextWindowPos(center, ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
-        if (ImGui::BeginPopupModal("Save session", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+        entities::Roster loaded;
+        std::string err;
+        if (scenario::CharacterSerializer::loadRosterFromFile(*picked.path, loaded, &err))
         {
-            ImGui::TextUnformatted("File (extension .dndsav):");
-            ImGui::InputText("##sname", m_sessionName, sizeof(m_sessionName));
-            if (ImGui::Button("Save"))
-            {
-                std::string name = m_sessionName;
-                if (name.empty())
-                    name = "session";
-                if (fs::path(name).extension() != ".dndsav")
-                    name += ".dndsav";
-                const fs::path path = saveDir / fs::path(name).filename();
-                std::string err;
-                if (m_runner.saveSessionToFile(path, context().roster, m_combat.tracker(), &err))
-                    setStatus("Session saved: " + path.string(), false);
-                else
-                    setStatus("Save failed: " + err, true);
-                ImGui::CloseCurrentPopup();
-            }
-            ImGui::SameLine();
-            if (ImGui::Button("Cancel"))
-                ImGui::CloseCurrentPopup();
-            ImGui::EndPopup();
+            context().roster = std::move(loaded);
+            entities::registerRosterItems(context().roster);
+            m_partyPath = picked.path->u8string();
+            m_combat.tracker().clear();
+            m_sheet.select(0);
+            m_autosave.reset(sessionSnapshot());
+            setStatus("Party loaded: " + m_partyPath, false);
         }
+        else
+            setStatus("Load failed: " + err, true);
+    }
 
-        // --- загрузка сессии ---
-        ImGui::SetNextWindowPos(center, ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
-        if (ImGui::BeginPopupModal("Load session", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+    void SimulatorState::saveSession()
+    {
+        namespace fs = std::filesystem;
+        const fs::path last = fs::u8path(m_sessionPath);
+        const std::string name = m_sessionPath.empty() ? std::string("session") : last.stem().u8string();
+        const utils::FileDialogResult picked =
+            utils::saveFileDialog(utils::kSessionFile, utils::dialogStartDir(last), name);
+        if (!picked.error.empty())
+            setStatus("File dialog failed: " + picked.error, true);
+        if (!picked.path)
+            return;
+
+        std::string err;
+        if (m_runner.saveSessionToFile(*picked.path, context().roster, m_combat.tracker(), &err))
         {
-            const auto files = listFiles(".dndsav");
-            if (files.empty())
-                ImGui::TextUnformatted("No saved .dndsav files found.");
-            for (const auto &p : files)
-            {
-                if (ImGui::Selectable(p.filename().string().c_str()))
-                {
-                    std::string err;
-                    if (m_runner.loadSessionFromFile(p, context().roster, m_combat.tracker(), &err))
-                    {
-                        m_canvas.clearSelection();
-                        m_canvas.fitToContent();
-                        setStatus("Session loaded: " + p.filename().string(), false);
-                    }
-                    else
-                        setStatus("Load failed: " + err, true);
-                    ImGui::CloseCurrentPopup();
-                }
-            }
-            if (ImGui::Button("Cancel"))
-                ImGui::CloseCurrentPopup();
-            ImGui::EndPopup();
+            m_sessionPath = picked.path->u8string();
+            m_autosave.markSaved(sessionSnapshot());
+            setStatus("Session saved: " + m_sessionPath, false);
         }
+        else
+            setStatus("Save failed: " + err, true);
+    }
+
+    void SimulatorState::openSession()
+    {
+        namespace fs = std::filesystem;
+        const utils::FileDialogResult picked =
+            utils::openFileDialog(utils::kSessionFile, utils::dialogStartDir(fs::u8path(m_sessionPath)));
+        if (!picked.error.empty())
+            setStatus("File dialog failed: " + picked.error, true);
+        if (!picked.path)
+            return;
+
+        std::string err;
+        if (m_runner.loadSessionFromFile(*picked.path, context().roster, m_combat.tracker(), &err))
+        {
+            entities::registerRosterItems(context().roster);
+            m_sessionPath = picked.path->u8string();
+            if (!m_runner.scenarioPath().empty())
+                m_scenarioPath = m_runner.scenarioPath();
+            m_canvas.clearSelection();
+            m_canvas.fitToContent();
+            m_autosave.reset(sessionSnapshot());
+            setStatus("Session loaded: " + m_sessionPath, false);
+        }
+        else
+            setStatus("Load failed: " + err, true);
     }
 
     void SimulatorState::drawUi()
     {
+        applyAdaptiveScale();
         const sf::Vector2u size = context().window.getSize();
 
         ImGui::SetNextWindowPos(ImVec2(0.f, 0.f), ImGuiCond_Always);
@@ -657,15 +607,29 @@ namespace dnd::core
         ImGui::Separator();
 
         const ImVec2 avail = ImGui::GetContentRegionAvail();
+        const float statusHeight = ImGui::GetFrameHeightWithSpacing();
         const float spacing = ImGui::GetStyle().ItemSpacing.x;
-        const float leftWidth = std::max(avail.x * 0.45f, 200.f);
-        const float rightWidth = std::max(avail.x - leftWidth - spacing, 200.f);
+        const float bodyHeight = std::max(avail.y - statusHeight, 50.f);
+        const float rightWidth = std::max(avail.x * 0.55f, ImGui::GetFontSize() * 22.f);
+        const float leftWidth = std::max(avail.x - rightWidth - spacing, 100.f);
 
-        drawMapAndLog(ImVec2(leftWidth, avail.y));
+        drawMapAndLog(ImVec2(leftWidth, bodyHeight));
         ImGui::SameLine();
-        drawRightPanel(ImVec2(rightWidth, avail.y));
+        drawRightPanel(ImVec2(rightWidth, bodyHeight));
 
-        drawModals();
+        // --- строка состояния (как в Scenario Editor) ---
+        if (m_runner.hasScenario())
+            ImGui::Text("%d scene(s)", static_cast<int>(m_runner.graph().size()));
+        else
+            ImGui::TextDisabled("No scenario");
+        ImGui::SameLine();
+        if (!m_status.empty())
+            ImGui::TextColored(m_statusIsError ? ImVec4(0.95f, 0.4f, 0.35f, 1.f) : ImVec4(0.6f, 0.85f, 0.6f, 1.f),
+                               "  %s", m_status.c_str());
+
+        if (m_autosave.hasNotice())
+            gui::drawAutosaveToast(m_autosave.noticeText(), m_autosave.noticeRemainingSeconds());
+
         ImGui::End();
     }
 

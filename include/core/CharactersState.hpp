@@ -1,5 +1,6 @@
 #pragma once
 
+#include "core/AutosaveTimer.hpp"
 #include "core/State.hpp"
 #include "entities/Roster.hpp"
 #include "gui/AddCharacterDialog.hpp"
@@ -21,19 +22,19 @@ namespace dnd::core
         void onExit() override;
 
         void handleEvent(const sf::Event &event) override;
-        void update(sf::Time) override {}
+        void update(sf::Time dt) override;
         void drawUi() override;
         void render(sf::RenderWindow &) override {}
 
     private:
         void applyAdaptiveScale();
         void drawRosterList(entities::Roster &roster);
-        void drawFileDialogs(entities::Roster &roster);
+        void saveParty(const entities::Roster &roster);
+        void loadParty(entities::Roster &roster);
 
-        char m_fileName[128] = "party";
+        std::string m_partyPath; ///< последний сохранённый / загруженный файл партии
         std::string m_status;
-        bool m_openSave = false;
-        bool m_openLoad = false;
+        AutosaveTimer m_autosave;
 
         gui::CharacterSheetPanel m_sheet{gui::CharacterSheetPanel::Mode::Setup};
         gui::AddCharacterDialog m_addDialog;

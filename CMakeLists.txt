@@ -57,6 +57,39 @@ set(IMGUI_DIR ${imgui_SOURCE_DIR})
 
 FetchContent_MakeAvailable(imgui-sfml)
 
+# Системные окна открытия / сохранения файлов (Finder, Проводник Windows, GTK/Portal/zenity/kdialog на Linux).
+option(DND_ENABLE_NFD "Use nativefiledialog-extended for system file dialogs" ON)
+set(DND_USE_NFD ${DND_ENABLE_NFD})
+if(DND_USE_NFD AND UNIX AND NOT APPLE)
+    find_package(PkgConfig QUIET)
+    if(PkgConfig_FOUND)
+        pkg_check_modules(DND_GTK3 QUIET gtk+-3.0)
+        if(NOT DND_GTK3_FOUND)
+            pkg_check_modules(DND_DBUS QUIET dbus-1)
+            if(DND_DBUS_FOUND)
+                set(NFD_PORTAL ON CACHE BOOL "" FORCE)
+            else()
+                set(DND_USE_NFD OFF)
+            endif()
+        endif()
+    else()
+        set(DND_USE_NFD OFF)
+    endif()
+    if(NOT DND_USE_NFD)
+        message(STATUS "nfd disabled on Linux (gtk+-3.0 / dbus-1 dev packages not found); using zenity/kdialog fallback")
+    endif()
+endif()
+
+if(DND_USE_NFD)
+    set(NFD_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+    set(NFD_INSTALL OFF CACHE BOOL "" FORCE)
+    FetchContent_Declare(nfd
+        GIT_REPOSITORY https://github.com/btzy/nativefiledialog-extended.git
+        GIT_TAG        v1.2.1
+        GIT_SHALLOW    TRUE)
+    FetchContent_MakeAvailable(nfd)
+endif()
+
 file(GLOB_RECURSE DND_SOURCES CONFIGURE_DEPENDS
     ${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp)
 list(REMOVE_ITEM DND_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/src/main.cpp)
@@ -70,6 +103,23 @@ target_link_libraries(dnd_core PUBLIC
     sfml-system
     ImGui-SFML::ImGui-SFML
     nlohmann_json::nlohmann_json)
+
+if(DND_USE_NFD AND TARGET nfd::nfd)
+    target_link_libraries(dnd_core PUBLIC nfd::nfd)
+    target_compile_definitions(dnd_core PRIVATE DND_HAS_NFD=1)
+elseif(DND_USE_NFD AND TARGET nfd)
+    target_link_libraries(dnd_core PUBLIC nfd)
+    target_compile_definitions(dnd_core PRIVATE DND_HAS_NFD=1)
+else()
+    target_compile_definitions(dnd_core PRIVATE DND_HAS_NFD=0)
+endif()
+
+if(WIN32)
+    target_link_libraries(dnd_core PUBLIC shell32)
+elseif(UNIX AND NOT APPLE)
+    find_package(Threads REQUIRED)
+    target_link_libraries(dnd_core PUBLIC Threads::Threads)
+endif()
 
 if(MSVC)
     target_compile_options(dnd_core PUBLIC /W4 /permissive- /utf-8)

@@ -73,11 +73,8 @@ namespace dnd::gui::editor
         label("Summary (shown on the map)");
         inputMultilineStd("##summary", node.summary, 3);
 
-        label("Text for the players (read aloud)");
-        inputMultilineStd("##text", node.text, 6);
-
-        ImGui::TextColored(ImVec4(0.95f, 0.75f, 0.35f, 1.f), "Master's notes (secret)");
-        inputMultilineStd("##notes", node.dmNotes, 6);
+        label("Situation (what is happening in this scene)");
+        inputMultilineStd("##situation", node.situation, 8);
 
         // --- переходы (зависят от типа узла) ---
         if (ImGui::CollapsingHeader("Transitions", ImGuiTreeNodeFlags_DefaultOpen))

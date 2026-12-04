@@ -18,7 +18,7 @@ TEST_CASE("Node: расширенные метаданные, испытания
 {
     StoryNode node("tavern", "Таверна");
     node.summary = "Партия отдыхает в таверне";
-    node.dmNotes = "Трактирщик знает про логово гоблинов";
+    node.situation = "Трактирщик знает про логово гоблинов";
     node.enemyIds = {"goblin_1", "goblin_2"};
 
     CheckDefinition check;
@@ -33,7 +33,7 @@ TEST_CASE("Node: расширенные метаданные, испытания
     node.loot = loot;
 
     CHECK(node.summary == "Партия отдыхает в таверне");
-    CHECK(node.dmNotes == "Трактирщик знает про логово гоблинов");
+    CHECK(node.situation == "Трактирщик знает про логово гоблинов");
     CHECK(node.enemyIds.size() == 2);
     REQUIRE(node.check.has_value());
     CHECK(node.check->type == CheckType::SavingThrow);
@@ -121,7 +121,7 @@ TEST_CASE("ScenarioSerializer: сохранение и загрузка сцен
 
     auto &story = original.emplace<StoryNode>("start", "Вход в пещеру");
     story.summary = "Лагерь у входа";
-    story.dmNotes = "Тайный проход за кустом";
+    story.situation = "Тайный проход за кустом";
     story.enemyIds = {"orc_warrior"};
 
     CheckDefinition check;
@@ -161,7 +161,7 @@ TEST_CASE("ScenarioSerializer: сохранение и загрузка сцен
     const Node *loadedStart = loaded->find("start");
     REQUIRE(loadedStart != nullptr);
     CHECK(loadedStart->summary == "Лагерь у входа");
-    CHECK(loadedStart->dmNotes == "Тайный проход за кустом");
+    CHECK(loadedStart->situation == "Тайный проход за кустом");
     REQUIRE(loadedStart->check.has_value());
     CHECK(loadedStart->check->type == CheckType::SkillCheck);
     CHECK(loadedStart->check->skill == "Perception");
@@ -174,6 +174,23 @@ TEST_CASE("ScenarioSerializer: сохранение и загрузка сцен
     CHECK(loadedRnd->diceSides() == 20);
     REQUIRE(loadedRnd->entries().size() == 2);
     CHECK(loadedRnd->entries()[0].label == "Летучие мыши");
+}
+
+TEST_CASE("ScenarioSerializer: старые поля text/dmNotes переносятся в situation", "[scenario][serializer]")
+{
+    ScenarioGraph original;
+    original.emplace<StoryNode>("start", "Вход");
+    nlohmann::json j = ScenarioSerializer::toJson(original);
+    CHECK(j["nodes"][0].contains("situation"));
+    CHECK_FALSE(j["nodes"][0].contains("text"));
+    CHECK_FALSE(j["nodes"][0].contains("dmNotes"));
+
+    j["nodes"][0].erase("situation");
+    j["nodes"][0]["text"] = "Перед вами пещера";
+    j["nodes"][0]["dmNotes"] = "Внутри засада";
+    auto loaded = ScenarioSerializer::fromJson(j);
+    REQUIRE(loaded != nullptr);
+    CHECK(loaded->find("start")->situation == "Перед вами пещера\n\nВнутри засада");
 }
 
 TEST_CASE("CharacterSerializer: сохранение и загрузка персонажей (.dndch)", "[scenario][character_serializer]")

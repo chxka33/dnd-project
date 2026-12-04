@@ -119,8 +119,7 @@ namespace dnd::scenario
         // Общие данные узла. Публичные поля: их напрямую редактирует GUI редактора.
         std::string title;                          ///< название сцены
         std::string summary;                        ///< краткое саммари для карты сценария
-        std::string text;                           ///< художественный текст (для зачитывания игрокам)
-        std::string dmNotes;                        ///< секретные заметки и подсказки Мастера
+        std::string situation;                      ///< описание ситуации в сцене (для Мастера)
         NodeMedia media;                            ///< карта, арт
         std::optional<CheckDefinition> check;       ///< проверка навыка / спасбросок при входе в узел
         std::optional<CheckDefinition> &skillCheck; ///< ссылка для совместимости со старым кодом
