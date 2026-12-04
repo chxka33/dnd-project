@@ -10,8 +10,7 @@ namespace dnd::core
     /// Экран «Options» — настройки приложения (модуль 1.4).
     ///
     /// Реализовано: режим окна, разрешение в оконном режиме,
-    /// ручной/автоматический масштаб интерфейса и сохранение в settings.json.
-    /// Заглушка: каталоги данных.
+    /// ручной/автоматический масштаб интерфейса, автосохранение и сохранение в settings.json.
     class OptionsState final : public State
     {
     public:
@@ -28,7 +27,6 @@ namespace dnd::core
         void drawDisplaySection();
         void drawInterfaceSection();
         void drawAutosaveSection();
-        void drawDirectoriesSection();
 
         void saveSettings();
         void restoreDefaults();
@@ -46,9 +44,6 @@ namespace dnd::core
 
         bool m_autosaveEnabled = false;
         int m_autosaveIntervalMinutes = 5;
-
-        std::string m_campaignDir;
-        std::string m_saveDir;
 
         std::string m_status;
         bool m_statusIsError = false;

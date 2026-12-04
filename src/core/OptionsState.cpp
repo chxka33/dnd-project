@@ -3,8 +3,6 @@
 #include "core/Application.hpp"
 #include "core/SettingsSerializer.hpp"
 #include "core/UiScale.hpp"
-#include "utils/ExecutablePath.hpp"
-#include "utils/FileManager.hpp"
 
 #include <SFML/Graphics/RenderWindow.hpp>
 #include <SFML/Window/Keyboard.hpp>
@@ -13,7 +11,6 @@
 #include <imgui.h>
 
 #include <algorithm>
-#include <cstdio>
 #include <filesystem>
 #include <utility>
 
@@ -71,22 +68,6 @@ namespace dnd::core
             }
         }
 
-        std::string toUtf8(const std::filesystem::path &path)
-        {
-            const auto u8 = path.u8string();
-            return std::string(u8.begin(), u8.end());
-        }
-
-        std::string fallbackCampaignDir()
-        {
-            return toUtf8(utils::executableDir() / "campaigns");
-        }
-
-        std::string fallbackSaveDir()
-        {
-            return toUtf8(utils::executableDir());
-        }
-
     } // namespace
 
     void OptionsState::onEnter()
@@ -107,9 +88,6 @@ namespace dnd::core
         m_autosaveIntervalMinutes = std::clamp(config.autosaveIntervalMinutes,
                                                AppConfig::kMinAutosaveIntervalMinutes,
                                                AppConfig::kMaxAutosaveIntervalMinutes);
-
-        m_campaignDir = config.campaignDir.empty() ? fallbackCampaignDir() : config.campaignDir;
-        m_saveDir = config.saveDir.empty() ? fallbackSaveDir() : config.saveDir;
 
         m_status.clear();
         m_statusIsError = false;
@@ -173,7 +151,6 @@ namespace dnd::core
         drawDisplaySection();
         drawInterfaceSection();
         drawAutosaveSection();
-        drawDirectoriesSection();
 
         ImGui::Separator();
         if (ImGui::Button("Restore defaults"))
@@ -351,47 +328,6 @@ namespace dnd::core
         }
     }
 
-    void OptionsState::drawDirectoriesSection()
-    {
-        ImGui::SeparatorText("Folders");
-        ImGui::TextWrapped("Default folders used for campaigns and saves. "
-                           "You can open them in %s.",
-                           utils::fileManagerName());
-
-        auto drawFolderRow = [&](const char *label, const char *inputId, const char *buttonId,
-                                 const std::string &dir)
-        {
-            char buf[1024];
-            std::snprintf(buf, sizeof(buf), "%s", dir.c_str());
-
-            const char *baseButtonText = utils::openInFileManagerLabel();
-            const std::string openLabel = std::string(baseButtonText) + buttonId;
-            const float buttonW = ImGui::CalcTextSize(baseButtonText).x + ImGui::GetStyle().FramePadding.x * 2.f;
-            const float spacing = ImGui::GetStyle().ItemSpacing.x;
-            const float inputW = std::max(ImGui::GetFontSize() * 10.f,
-                                          ImGui::GetContentRegionAvail().x - buttonW - spacing);
-
-            ImGui::TextUnformatted(label);
-            ImGui::BeginDisabled();
-            ImGui::SetNextItemWidth(inputW);
-            ImGui::InputText(inputId, buf, sizeof(buf), ImGuiInputTextFlags_ReadOnly);
-            ImGui::EndDisabled();
-            ImGui::SameLine();
-            if (ImGui::Button(openLabel.c_str()))
-            {
-                std::string err;
-                const std::filesystem::path target = utils::executableRelativePath(std::filesystem::u8path(dir));
-                if (utils::openInFileManager(target, &err, true))
-                    setStatus(std::string("Opened in ") + utils::fileManagerName() + ": " + toUtf8(target), false);
-                else
-                    setStatus(std::string("Cannot open ") + utils::fileManagerName() + ": " + err, true);
-            }
-        };
-
-        drawFolderRow("Campaigns folder", "##campaigns_dir", "##campaigns_open", m_campaignDir);
-        drawFolderRow("Saves folder", "##saves_dir", "##saves_open", m_saveDir);
-    }
-
     void OptionsState::saveSettings()
     {
         std::string error;
@@ -414,9 +350,6 @@ namespace dnd::core
 
         m_autosaveEnabled = defaults.autosaveEnabled;
         m_autosaveIntervalMinutes = defaults.autosaveIntervalMinutes;
-
-        m_campaignDir = fallbackCampaignDir();
-        m_saveDir = fallbackSaveDir();
 
         AppConfig &config = context().config;
         config.uiScale = 0.f;

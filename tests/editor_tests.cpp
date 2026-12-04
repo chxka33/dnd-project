@@ -346,8 +346,8 @@ TEST_CASE("AutosaveTimer и SettingsSerializer: настройка произв�
     CHECK(timer.noticeRemainingSeconds() == dnd::core::AutosaveTimer::kNoticeDurationSeconds);
     CHECK(timer.noticeText() == "Auto-saved: party.dndch");
 
-    // Уведомление держится ~3 секунды, затем исчезает.
-    CHECK_FALSE(timer.step(sf::seconds(2.5f), true, 3));
+    // Уведомление держится kNoticeDurationSeconds (4 секунды), затем исчезает.
+    CHECK_FALSE(timer.step(sf::seconds(dnd::core::AutosaveTimer::kNoticeDurationSeconds - 0.5f), true, 3));
     CHECK(timer.hasNotice());
     CHECK_FALSE(timer.step(sf::seconds(0.6f), true, 3));
     CHECK_FALSE(timer.hasNotice());
