@@ -493,7 +493,7 @@ namespace dnd::utils
         std::error_code ec;
         if (!lastFile.empty() && lastFile.has_parent_path() && std::filesystem::is_directory(lastFile.parent_path(), ec))
             return lastFile.parent_path();
-        return executableDir();
+        return userDataDir();
     }
 
 } // namespace dnd::utils

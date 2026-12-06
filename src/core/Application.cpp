@@ -6,6 +6,7 @@
 #include "core/OptionsState.hpp"
 #include "core/SettingsSerializer.hpp"
 #include "core/SimulatorState.hpp"
+#include "utils/ExecutablePath.hpp"
 #include "utils/FileDialog.hpp"
 
 #include <SFML/System/Clock.hpp>
@@ -13,6 +14,7 @@
 #include <imgui-SFML.h>
 #include <imgui.h>
 
+#include <filesystem>
 #include <memory>
 #include <stdexcept> // для std::runtime_error
 
@@ -58,7 +60,12 @@ namespace dnd::core
           m_context{m_window, m_resources, m_states, m_roster, m_config}
     {
         m_window.setFramerateLimit(m_config.fps);
-        m_resources.setAssetRoot(m_config.assetRoot);
+        {
+            std::filesystem::path root = std::filesystem::u8path(m_config.assetRoot);
+            if (root.is_relative())
+                root = utils::resourceDir() / root;
+            m_resources.setAssetRoot(root.string());
+        }
         m_hasDefaultCursor = m_defaultCursor.loadFromSystem(sf::Cursor::Arrow);
 
         // Отключаем imgui.ini — позже его можно вернуть для запоминания раскладки окон.

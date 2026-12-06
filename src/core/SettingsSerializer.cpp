@@ -82,7 +82,7 @@ namespace dnd::core
 
     std::filesystem::path SettingsSerializer::defaultPath()
     {
-        return utils::executableDir() / "settings.json";
+        return utils::userDataDir() / "settings.json";
     }
 
     bool SettingsSerializer::load(AppConfig &config,

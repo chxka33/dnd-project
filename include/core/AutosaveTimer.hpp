@@ -90,12 +90,12 @@ namespace dnd::core
         std::string m_noticeText;
     };
 
-    /// Путь к файлу автосохранения (в saveDir из настроек или рядом с исполняемым файлом).
+    /// Путь к файлу автосохранения (в saveDir из настроек или в каталоге пользовательских данных).
     inline std::filesystem::path autosaveFilePath(const AppConfig &config, const char *fileName)
     {
         const std::filesystem::path dir = config.saveDir.empty()
-                                              ? utils::executableDir()
-                                              : utils::executableRelativePath(std::filesystem::u8path(config.saveDir));
+                                              ? utils::userDataDir()
+                                              : utils::userDataRelativePath(std::filesystem::u8path(config.saveDir));
         return dir / fileName;
     }
 

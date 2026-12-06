@@ -230,6 +230,12 @@ TEST_CASE("ExecutablePath: пути сохранения рассчитываю�
 
     const fs::path absTarget = exeDir / "custom" / "file.dndsc";
     CHECK(dnd::utils::executableRelativePath(absTarget) == absTarget);
+
+#ifndef __APPLE__
+    CHECK(dnd::utils::userDataDir() == exeDir);
+    CHECK(dnd::utils::resourceDir() == exeDir);
+#endif
+    CHECK(dnd::utils::userDataRelativePath("party.dndch") == dnd::utils::userDataDir() / "party.dndch");
 }
 
 TEST_CASE("FileManager: выбор действия для файла, папки и создание отсутствующего каталога", "[utils][file_manager]")
@@ -299,7 +305,7 @@ TEST_CASE("FileManager: выбор действия для файла, папк�
     // Подбор цели для последнего файла.
     CHECK(dnd::utils::resolveSaveLocationTarget(sampleFile) == sampleFile);
     CHECK(dnd::utils::resolveSaveLocationTarget(tempRoot / "deleted.dndsc") == tempRoot);
-    CHECK(dnd::utils::resolveSaveLocationTarget(fs::path{}) == dnd::utils::executableDir());
+    CHECK(dnd::utils::resolveSaveLocationTarget(fs::path{}) == dnd::utils::userDataDir());
 }
 
 TEST_CASE("AutosaveTimer и SettingsSerializer: настройка произвольного интервала и срабатывание", "[core][autosave]")
@@ -360,7 +366,7 @@ TEST_CASE("AutosaveTimer и SettingsSerializer: настройка произв�
 
     dnd::core::AppConfig cfg;
     CHECK(dnd::core::autosaveFilePath(cfg, "autosave_party.dndch") ==
-          dnd::utils::executableDir() / "autosave_party.dndch");
+          dnd::utils::userDataDir() / "autosave_party.dndch");
     cfg.saveDir = tempRoot.u8string();
     CHECK(dnd::core::autosaveFilePath(cfg, "autosave_party.dndch") ==
           tempRoot / "autosave_party.dndch");

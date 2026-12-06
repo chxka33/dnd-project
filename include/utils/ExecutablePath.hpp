@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <cstdlib>
 #include <filesystem>
 #include <string>
 #include <system_error>
@@ -79,6 +80,61 @@ namespace dnd::utils
         if (path.is_absolute())
             return path;
         return executableDir() / path;
+    }
+
+    /// Каталог пользовательских данных (settings.json, персонажи, автосохранения).
+    /// macOS: ~/Library/Application Support/dnd_project — бандл .app может быть только для чтения
+    /// (App Translocation) и не должен меняться после подписи. Другие ОС: каталог исполняемого файла.
+    inline const std::filesystem::path &userDataDir()
+    {
+        static const std::filesystem::path dir = []() -> std::filesystem::path
+        {
+#if defined(__APPLE__)
+            const char *home = std::getenv("HOME");
+            if (home && *home)
+            {
+                const std::filesystem::path p =
+                    std::filesystem::path(home) / "Library" / "Application Support" / "dnd_project";
+                std::error_code ec;
+                std::filesystem::create_directories(p, ec);
+                std::error_code ec2;
+                if (std::filesystem::is_directory(p, ec2))
+                    return p;
+            }
+#endif
+            return executableDir();
+        }();
+        return dir;
+    }
+
+    /// Как executableRelativePath, но относительно userDataDir().
+    inline std::filesystem::path userDataRelativePath(const std::filesystem::path &path)
+    {
+        if (path.empty())
+            return userDataDir();
+        if (path.is_absolute())
+            return path;
+        return userDataDir() / path;
+    }
+
+    /// Каталог ресурсов: Contents/Resources внутри .app на macOS, иначе каталог исполняемого файла.
+    inline const std::filesystem::path &resourceDir()
+    {
+        static const std::filesystem::path dir = []() -> std::filesystem::path
+        {
+#if defined(__APPLE__)
+            const std::filesystem::path &exe = executableDir();
+            if (exe.filename() == "MacOS" && exe.parent_path().filename() == "Contents")
+            {
+                const std::filesystem::path res = exe.parent_path() / "Resources";
+                std::error_code ec;
+                if (std::filesystem::is_directory(res, ec))
+                    return res;
+            }
+#endif
+            return executableDir();
+        }();
+        return dir;
     }
 
 } // namespace dnd::utils

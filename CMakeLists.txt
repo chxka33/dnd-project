@@ -1,4 +1,14 @@
 cmake_minimum_required(VERSION 3.16)
+
+# Должно быть задано до project(): иначе SFML подставит своё значение (13.0) для всего проекта.
+if(NOT CMAKE_OSX_DEPLOYMENT_TARGET)
+    set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "Minimum macOS version")
+endif()
+option(DND_MACOS_UNIVERSAL "Build a universal (arm64 + x86_64) macOS binary" OFF)
+if(DND_MACOS_UNIVERSAL)
+    set(CMAKE_OSX_ARCHITECTURES "arm64;x86_64" CACHE STRING "macOS architectures" FORCE)
+endif()
+
 project(dnd_project VERSION 0.1.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
@@ -135,6 +145,9 @@ if(APPLE)
     add_executable(dnd_project MACOSX_BUNDLE src/main.cpp)
     set_target_properties(dnd_project PROPERTIES
         MACOSX_BUNDLE_BUNDLE_NAME "dnd_project"
+        MACOSX_BUNDLE_GUI_IDENTIFIER "com.dndproject.dnd_project"
+        MACOSX_BUNDLE_SHORT_VERSION_STRING "${PROJECT_VERSION}"
+        MACOSX_BUNDLE_BUNDLE_VERSION "${PROJECT_VERSION}"
         BUILD_RPATH "@executable_path"
         INSTALL_RPATH "@executable_path"
         BUILD_WITH_INSTALL_RPATH TRUE)
@@ -154,21 +167,40 @@ target_link_libraries(dnd_project PRIVATE
     sfml-system
     ImGui-SFML::ImGui-SFML)
 
+if(APPLE)
+    set(DND_ASSETS_DEST "$<TARGET_BUNDLE_CONTENT_DIR:dnd_project>/Resources/assets")
+else()
+    set(DND_ASSETS_DEST "$<TARGET_FILE_DIR:dnd_project>/assets")
+endif()
+
 add_custom_command(TARGET dnd_project POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E remove_directory "${DND_ASSETS_DEST}"
     COMMAND ${CMAKE_COMMAND} -E copy_directory
             ${CMAKE_CURRENT_SOURCE_DIR}/assets
-            $<TARGET_FILE_DIR:dnd_project>/assets)
+            "${DND_ASSETS_DEST}")
 
 if(APPLE)
+    find_program(DND_CODESIGN codesign)
+
     # SFML 2.6.x на macOS по умолчанию линкует динамический freetype.framework
     # с install_name = @rpath/../Frameworks/freetype.framework/Versions/A/freetype.
     # Копируем его внутрь .app-бандла, чтобы артефакт запускался на любом Mac.
     set(DND_FREETYPE_FRAMEWORK "${SFML_SOURCE_DIR}/extlibs/libs-osx/Frameworks/freetype.framework")
     if(EXISTS "${DND_FREETYPE_FRAMEWORK}" AND NOT SFML_USE_SYSTEM_DEPS)
         add_custom_command(TARGET dnd_project POST_BUILD
-            COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:dnd_project>/../Frameworks"
-            COMMAND ${CMAKE_COMMAND} -E rm -rf "$<TARGET_FILE_DIR:dnd_project>/../Frameworks/freetype.framework"
-            COMMAND ditto "${DND_FREETYPE_FRAMEWORK}" "$<TARGET_FILE_DIR:dnd_project>/../Frameworks/freetype.framework")
+            COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_BUNDLE_CONTENT_DIR:dnd_project>/Frameworks"
+            COMMAND ${CMAKE_COMMAND} -E remove_directory "$<TARGET_BUNDLE_CONTENT_DIR:dnd_project>/Frameworks/freetype.framework"
+            COMMAND ditto "${DND_FREETYPE_FRAMEWORK}" "$<TARGET_BUNDLE_CONTENT_DIR:dnd_project>/Frameworks/freetype.framework")
+        if(DND_CODESIGN)
+            add_custom_command(TARGET dnd_project POST_BUILD
+                COMMAND "${DND_CODESIGN}" --force --sign - "$<TARGET_BUNDLE_CONTENT_DIR:dnd_project>/Frameworks/freetype.framework")
+        endif()
+    endif()
+
+    if(DND_CODESIGN)
+        # Ad-hoc подпись после сборки бандла (freetype + ассеты), иначе Gatekeeper считает .app повреждённым.
+        add_custom_command(TARGET dnd_project POST_BUILD
+            COMMAND "${DND_CODESIGN}" --force --sign - "$<TARGET_BUNDLE_DIR:dnd_project>")
     endif()
 endif()
 

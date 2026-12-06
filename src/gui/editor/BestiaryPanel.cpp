@@ -60,7 +60,7 @@ namespace dnd::gui::editor
             ImGui::TextColored(kMuted, "No characters in current session.");
 
         namespace fs = std::filesystem;
-        const fs::path charactersDir = utils::executableDir();
+        const fs::path charactersDir = utils::userDataDir();
         std::vector<fs::path> files;
         std::error_code ec;
         if (fs::is_directory(charactersDir, ec))

@@ -34,7 +34,7 @@ namespace dnd::core
         m_previousScale = ImGui::GetIO().FontGlobalScale;
         applyAdaptiveScale();
         entities::registerRosterItems(context().roster);
-        const std::filesystem::path charactersDir = utils::executableDir();
+        const std::filesystem::path charactersDir = utils::userDataDir();
         std::error_code ec;
         if (std::filesystem::is_directory(charactersDir, ec))
         {

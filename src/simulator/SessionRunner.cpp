@@ -208,7 +208,7 @@ namespace dnd::simulator
             std::error_code ec;
             std::filesystem::path path = std::filesystem::u8path(data.scenarioFilePath);
             if (!std::filesystem::exists(path, ec))
-                path = utils::executableRelativePath(path.filename());
+                path = utils::userDataRelativePath(path.filename());
             std::string error;
             if (loadScenario(path, &error))
             {
