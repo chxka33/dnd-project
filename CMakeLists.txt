@@ -197,6 +197,23 @@ if(APPLE)
         endif()
     endif()
 
+    foreach(_dnd_dep IN ITEMS ImGui-SFML sfml-graphics sfml-window sfml-system nfd)
+        if(TARGET ${_dnd_dep})
+            get_target_property(_dnd_dep_type ${_dnd_dep} TYPE)
+            if(_dnd_dep_type STREQUAL "SHARED_LIBRARY")
+                add_custom_command(TARGET dnd_project POST_BUILD
+                    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                            "$<TARGET_FILE:${_dnd_dep}>"
+                            "$<TARGET_BUNDLE_CONTENT_DIR:dnd_project>/MacOS/$<TARGET_SONAME_FILE_NAME:${_dnd_dep}>")
+                if(DND_CODESIGN)
+                    add_custom_command(TARGET dnd_project POST_BUILD
+                        COMMAND "${DND_CODESIGN}" --force --sign -
+                                "$<TARGET_BUNDLE_CONTENT_DIR:dnd_project>/MacOS/$<TARGET_SONAME_FILE_NAME:${_dnd_dep}>")
+                endif()
+            endif()
+        endif()
+    endforeach()
+
     if(DND_CODESIGN)
         # Ad-hoc подпись после сборки бандла (freetype + ассеты), иначе Gatekeeper считает .app повреждённым.
         add_custom_command(TARGET dnd_project POST_BUILD

@@ -289,7 +289,11 @@ namespace dnd::gui::editor
                 else if (const Node *node = hitNode(order, mouse))
                 {
                     select(node->id());
-                    if (!m_readOnly)
+                    if (m_readOnly)
+                    {
+                        m_drag = Drag::Pan;
+                    }
+                    else
                     {
                         m_drag = Drag::MoveNode;
                         m_dragNode = node->id();
@@ -361,6 +365,7 @@ namespace dnd::gui::editor
                         connect(graph, m_dragNode, target->id());
                 }
                 m_drag = Drag::None;
+                m_dragNode.clear();
             }
         }
 
@@ -696,8 +701,11 @@ namespace dnd::gui::editor
             // Выделение могло устареть (узел удалён, сценарий загружен заново).
             if (!m_selected.empty() && !graph.contains(m_selected))
                 m_selected.clear();
-            if (m_drag != Drag::None && !graph.contains(m_dragNode))
+            if ((m_drag == Drag::MoveNode || m_drag == Drag::NewLink) && !graph.contains(m_dragNode))
+            {
                 m_drag = Drag::None;
+                m_dragNode.clear();
+            }
 
             // Отложенные команды вида (нужны размеры холста, известные только здесь).
             if (m_pendingFit)

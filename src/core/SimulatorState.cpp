@@ -234,7 +234,8 @@ namespace dnd::core
             ImGui::EndChild();
         }
 
-        ImGui::BeginChild("log_area", ImVec2(size.x, 0.f));
+        const float actualLogHeight = std::max(size.y - mapHeight - ImGui::GetStyle().ItemSpacing.y, 1.f);
+        ImGui::BeginChild("log_area", ImVec2(size.x, actualLogHeight));
         drawLog();
         ImGui::EndChild();
         ImGui::EndGroup();
@@ -601,7 +602,8 @@ namespace dnd::core
         ImGui::SetNextWindowSize(ImVec2(static_cast<float>(size.x), static_cast<float>(size.y)), ImGuiCond_Always);
         ImGui::Begin("Game Simulator", nullptr,
                      ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoCollapse |
-                         ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoTitleBar);
+                         ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoTitleBar |
+                         ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
 
         drawToolbar();
         ImGui::Separator();

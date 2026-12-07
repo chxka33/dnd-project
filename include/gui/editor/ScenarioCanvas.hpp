@@ -61,7 +61,11 @@ namespace dnd::gui::editor
 
         // --- текущее перетаскивание ---
         bool isInteracting() const { return m_drag != Drag::None; }
-        void cancelInteraction() { m_drag = Drag::None; }
+        void cancelInteraction()
+        {
+            m_drag = Drag::None;
+            m_dragNode.clear();
+        }
 
     private:
         enum class Drag
