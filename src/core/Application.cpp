@@ -1,6 +1,7 @@
 #include "core/Application.hpp"
 #include "core/CharactersState.hpp"
 #include "core/EditorState.hpp"
+#include "core/SimulatorState.hpp"
 #include "core/MainMenuState.hpp"
 #include "core/OptionsState.hpp"
 #include "core/SettingsSerializer.hpp"
@@ -10,6 +11,7 @@
 #include <imgui-SFML.h>
 #include <imgui.h>
 
+#include <filesystem>
 #include <memory>
 #include <stdexcept> // для std::runtime_error
 
@@ -28,6 +30,52 @@ namespace dnd::core
                 // Повреждённый файл просто игнорируем и стартуем со значений по умолчанию.
             }
             return config;
+        }
+
+        /// Основной шрифт интерфейса — пиксельный Press Start 2P (лицензия OFL, см. assets/fonts).
+        /// Рисуется в базовых 8 px (родная сетка шрифта); итоговый размер задаёт
+        /// FontGlobalScale из UiScale, поэтому интерфейс масштабируется как раньше.
+        constexpr const char *kMainFontFile = "fonts/PressStart2P-Regular.ttf";
+        constexpr float kMainFontSize = 8.f;
+
+        /// Инициализирует ImGui-SFML и подключает основной шрифт.
+        /// Если файла шрифта нет — молча остаёмся на встроенном шрифте ImGui.
+        /// Вызывать после каждого создания окна: Shutdown() уничтожает атлас шрифтов.
+        bool initImGui(sf::RenderWindow &window, const std::string &assetRoot)
+        {
+            // false — не подгружать встроенный шрифт автоматически, мы подключим свой.
+            if (!ImGui::SFML::Init(window, false))
+                return false;
+
+            ImGuiIO &io = ImGui::GetIO();
+            io.IniFilename = nullptr;
+
+            // Латиница + кириллица (в интерфейсе есть русский текст) + типографика.
+            // Диапазоны должны жить дольше атласа, поэтому static.
+            static ImVector<ImWchar> ranges;
+            if (ranges.empty())
+            {
+                ImFontGlyphRangesBuilder builder;
+                builder.AddRanges(io.Fonts->GetGlyphRangesCyrillic()); // ASCII, Latin-1 («», ×) и кириллица
+                static const ImWchar extra[] = {0x2010, 0x2027, // тире, кавычки, многоточие
+                                                0x2190, 0x2193, // стрелки
+                                                0};
+                builder.AddRanges(extra);
+                builder.BuildRanges(&ranges);
+            }
+
+            const std::string fontPath = (std::filesystem::path(assetRoot) / kMainFontFile).string();
+
+            ImFontConfig cfg;
+            cfg.OversampleH = cfg.OversampleV = 1; // пиксельный шрифт: без сглаживания
+            cfg.PixelSnapH = true;
+            ImFont *font = std::filesystem::exists(fontPath)
+                               ? io.Fonts->AddFontFromFileTTF(fontPath.c_str(), kMainFontSize, &cfg, ranges.Data)
+                               : nullptr;
+            if (font == nullptr)
+                io.Fonts->AddFontDefault(); // запасной вариант, чтобы приложение запустилось
+
+            return ImGui::SFML::UpdateFontTexture();
         }
     } // namespace
 
@@ -57,12 +105,11 @@ namespace dnd::core
         m_window.setFramerateLimit(m_config.fps);
         m_resources.setAssetRoot(m_config.assetRoot);
 
-        // Отключаем imgui.ini — позже его можно вернуть для запоминания раскладки окон.
-        if (!ImGui::SFML::Init(m_window))
+        // imgui.ini отключён (внутри initImGui) — позже его можно вернуть для запоминания раскладки окон.
+        if (!initImGui(m_window, m_config.assetRoot))
         {
             throw std::runtime_error("Failed to initialise ImGui-SFML");
         }
-        ImGui::GetIO().IniFilename = nullptr;
 
         m_states.setContext(&m_context);
         registerStates();
@@ -124,9 +171,8 @@ namespace dnd::core
         m_window.create(mode, m_config.title, style);
         m_window.setFramerateLimit(m_config.fps);
 
-        if (!ImGui::SFML::Init(m_window))
+        if (!initImGui(m_window, m_config.assetRoot))
             throw std::runtime_error("Failed to re-initialise ImGui-SFML after window change");
-        ImGui::GetIO().IniFilename = nullptr;
     }
 
     void Application::processEvents()
