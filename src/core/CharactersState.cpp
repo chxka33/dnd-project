@@ -1,15 +1,16 @@
 #include "core/CharactersState.hpp"
 
 #include "core/Application.hpp"
+#include "core/Icons.hpp"
+#include "core/Localization.hpp"
 #include "core/UiScale.hpp"
 #include "entities/ItemPresets.hpp"
 #include "gui/Widgets.hpp"
 #include "scenario/CharacterSerializer.hpp"
-#include "utils/ExecutablePath.hpp"
+#include "utils/FileDialog.hpp"
 
 #include <filesystem>
-#include <system_error>
-#include <vector>
+#include <utility>
 
 #include <SFML/Graphics/RenderWindow.hpp>
 #include <SFML/Window/Keyboard.hpp>
@@ -19,8 +20,11 @@
 #include <algorithm>
 #include <string>
 
+using dnd::core::i18n::tr;
+
 namespace dnd::core
 {
+    namespace fs = std::filesystem;
 
     void CharactersState::applyAdaptiveScale()
     {
@@ -33,11 +37,38 @@ namespace dnd::core
         m_previousScale = ImGui::GetIO().FontGlobalScale;
         applyAdaptiveScale();
         entities::registerRosterItems(context().roster);
+        m_autosave.reset(scenario::CharacterSerializer::rosterToJson(context().roster).dump());
     }
 
     void CharactersState::onExit()
     {
         ImGui::GetIO().FontGlobalScale = m_previousScale;
+    }
+
+    void CharactersState::update(sf::Time dt)
+    {
+        const AppConfig &cfg = context().config;
+        if (!m_autosave.step(dt, cfg.autosaveEnabled, cfg.autosaveIntervalMinutes))
+            return;
+
+        const entities::Roster &roster = context().roster;
+        const std::string current = scenario::CharacterSerializer::rosterToJson(roster).dump();
+        if (!m_autosave.needsSave(current))
+            return;
+
+        const fs::path target = !m_partyPath.empty()
+                                    ? fs::u8path(m_partyPath)
+                                    : autosaveFilePath(cfg, "autosave_party.dndch");
+        std::string err;
+        if (scenario::CharacterSerializer::saveRosterToFile(roster, target, &err))
+        {
+            m_autosave.markAutosaved(current, std::string(tr("Auto-saved: ")) + target.filename().u8string());
+            m_status = std::string(tr("Auto-saved: ")) + target.u8string();
+        }
+        else
+        {
+            m_status = std::string(tr("Auto-save failed: ")) + err;
+        }
     }
 
     void CharactersState::handleEvent(const sf::Event &event)
@@ -56,11 +87,11 @@ namespace dnd::core
         // (редактор) или добавляются в бою, поэтому здесь они не показываются.
         if (roster.count(entities::Side::Player) == 0)
         {
-            ImGui::TextWrapped("No characters yet. Use \"Add character\" above.");
+            ImGui::TextWrapped("%s", tr("No characters yet. Use \"Add character\" above."));
             return;
         }
 
-        ImGui::SeparatorText("Party");
+        ImGui::SeparatorText(i18n::tr("Party"));
         for (std::size_t i = 0; i < roster.size(); ++i)
         {
             const entities::RosterEntry &e = roster.at(i);
@@ -82,22 +113,23 @@ namespace dnd::core
 
         ImGui::SetNextWindowPos(ImVec2(0.f, 0.f), ImGuiCond_Always);
         ImGui::SetNextWindowSize(ImVec2(static_cast<float>(size.x), static_cast<float>(size.y)), ImGuiCond_Always);
-        ImGui::Begin("Characters", nullptr,
+        ImGui::Begin((std::string(i18n::tr("Characters")) + "##characters_screen").c_str(), nullptr,
                      ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoCollapse |
                          ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoTitleBar);
 
         // --- Панель инструментов ---
-        if (ImGui::Button("< Back"))
+        auto &res = context().resources;
+        if (gui::texturedButton(res, "characters_back", i18n::tr("< Back"), ImVec2(140.f, 0.f), icons::kArrowLeft))
             context().states.requestPop();
         ImGui::SameLine();
-        if (ImGui::Button("Add character"))
+        if (gui::texturedButton(res, "characters_add", i18n::tr("Add character"), ImVec2(220.f, 0.f), icons::kPlus))
             m_addDialog.open();
         ImGui::SameLine();
-        if (ImGui::Button("Save"))
-            m_openSave = true;
+        if (gui::texturedButton(res, "characters_save", i18n::tr("Save"), ImVec2(140.f, 0.f), icons::kCheck))
+            saveParty(roster);
         ImGui::SameLine();
-        if (ImGui::Button("Load"))
-            m_openLoad = true;
+        if (gui::texturedButton(res, "characters_load", i18n::tr("Load"), ImVec2(140.f, 0.f), icons::kBag))
+            loadParty(roster);
         if (!m_status.empty())
         {
             ImGui::SameLine();
@@ -138,87 +170,55 @@ namespace dnd::core
         if (added >= 0)
             m_sheet.select(added);
 
-        drawFileDialogs(roster);
+        if (m_autosave.hasNotice())
+            gui::drawAutosaveToast(m_autosave.noticeText(), m_autosave.noticeRemainingSeconds());
 
         ImGui::End();
     }
 
-    void CharactersState::drawFileDialogs(entities::Roster &roster)
+    void CharactersState::saveParty(const entities::Roster &roster)
     {
-        namespace fs = std::filesystem;
-        const fs::path saveDir = utils::executableDir();
+        const fs::path last = fs::u8path(m_partyPath);
+        const std::string name = m_partyPath.empty() ? std::string("party") : last.stem().u8string();
+        const utils::FileDialogResult picked =
+            utils::saveFileDialog(utils::kPartyFile, utils::dialogStartDir(last), name);
+        if (!picked.error.empty())
+            m_status = std::string(tr("File dialog failed: ")) + picked.error;
+        if (!picked.path)
+            return;
 
-        if (m_openSave)
+        std::string err;
+        if (scenario::CharacterSerializer::saveRosterToFile(roster, *picked.path, &err))
         {
-            ImGui::OpenPopup("Save characters");
-            m_openSave = false;
+            m_partyPath = picked.path->u8string();
+            m_autosave.markSaved(scenario::CharacterSerializer::rosterToJson(roster).dump());
+            m_status = std::string(tr("Saved: ")) + m_partyPath;
         }
-        if (m_openLoad)
-        {
-            ImGui::OpenPopup("Load characters");
-            m_openLoad = false;
-        }
+        else
+            m_status = std::string(tr("Save failed: ")) + err;
+    }
 
-        if (ImGui::BeginPopupModal("Save characters", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
-        {
-            ImGui::TextUnformatted("File (extension .dndch):");
-            ImGui::InputText("##fname", m_fileName, sizeof(m_fileName));
-            if (ImGui::Button("Save"))
-            {
-                std::string name = m_fileName;
-                if (name.empty())
-                    name = "party";
-                if (fs::path(name).extension() != ".dndch")
-                    name += ".dndch";
-                // Только имя файла: без вложенных путей.
-                const fs::path path = saveDir / fs::path(name).filename();
-                std::string err;
-                if (scenario::CharacterSerializer::saveRosterToFile(roster, path, &err))
-                    m_status = "Saved: " + path.string();
-                else
-                    m_status = "Save failed: " + err;
-                ImGui::CloseCurrentPopup();
-            }
-            ImGui::SameLine();
-            if (ImGui::Button("Cancel"))
-                ImGui::CloseCurrentPopup();
-            ImGui::EndPopup();
-        }
+    void CharactersState::loadParty(entities::Roster &roster)
+    {
+        const utils::FileDialogResult picked =
+            utils::openFileDialog(utils::kPartyFile, utils::dialogStartDir(fs::u8path(m_partyPath)));
+        if (!picked.error.empty())
+            m_status = std::string(tr("File dialog failed: ")) + picked.error;
+        if (!picked.path)
+            return;
 
-        if (ImGui::BeginPopupModal("Load characters", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+        entities::Roster loaded;
+        std::string err;
+        if (scenario::CharacterSerializer::loadRosterFromFile(*picked.path, loaded, &err))
         {
-            std::vector<fs::path> files;
-            std::error_code ec;
-            if (fs::is_directory(saveDir, ec))
-            {
-                for (const auto &entry : fs::directory_iterator(saveDir, ec))
-                    if (entry.is_regular_file() && entry.path().extension() == ".dndch")
-                        files.push_back(entry.path());
-                std::sort(files.begin(), files.end());
-            }
-            if (files.empty())
-                ImGui::TextUnformatted("No saved .dndch files found.");
-            for (const auto &p : files)
-            {
-                if (ImGui::Selectable(p.filename().string().c_str()))
-                {
-                    entities::Roster loaded;
-                    std::string err;
-                    if (scenario::CharacterSerializer::loadRosterFromFile(p, loaded, &err))
-                    {
-                        roster = std::move(loaded);
-                        m_sheet.select(0);
-                        m_status = "Loaded: " + p.string();
-                    }
-                    else
-                        m_status = "Load failed: " + err;
-                    ImGui::CloseCurrentPopup();
-                }
-            }
-            if (ImGui::Button("Cancel"))
-                ImGui::CloseCurrentPopup();
-            ImGui::EndPopup();
+            roster = std::move(loaded);
+            m_sheet.select(0);
+            m_partyPath = picked.path->u8string();
+            m_autosave.reset(scenario::CharacterSerializer::rosterToJson(roster).dump());
+            m_status = std::string(tr("Loaded: ")) + m_partyPath;
         }
+        else
+            m_status = std::string(tr("Load failed: ")) + err;
     }
 
 } // namespace dnd::core

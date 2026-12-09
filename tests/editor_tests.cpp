@@ -1,13 +1,18 @@
 #include <catch2/catch_test_macros.hpp>
 
+#include "core/AutosaveTimer.hpp"
+#include "core/SettingsSerializer.hpp"
 #include "gui/editor/EditorOps.hpp"
 #include "scenario/ChoiceNode.hpp"
 #include "scenario/RandomNode.hpp"
 #include "scenario/ScenarioGraph.hpp"
 #include "scenario/StoryNode.hpp"
 #include "utils/ExecutablePath.hpp"
+#include "utils/FileManager.hpp"
 
 #include <filesystem>
+#include <fstream>
+#include <string>
 
 using namespace dnd::scenario;
 using namespace dnd::gui::editor;
@@ -225,4 +230,155 @@ TEST_CASE("ExecutablePath: пути сохранения рассчитываю�
 
     const fs::path absTarget = exeDir / "custom" / "file.dndsc";
     CHECK(dnd::utils::executableRelativePath(absTarget) == absTarget);
+
+#ifndef __APPLE__
+    CHECK(dnd::utils::userDataDir() == exeDir);
+    CHECK(dnd::utils::resourceDir() == exeDir);
+#endif
+    CHECK(dnd::utils::userDataRelativePath("party.dndch") == dnd::utils::userDataDir() / "party.dndch");
+}
+
+TEST_CASE("FileManager: выбор действия для файла, папки и создание отсутствующего каталога", "[utils][file_manager]")
+{
+    namespace fs = std::filesystem;
+
+    struct TempDirGuard
+    {
+        fs::path root;
+        explicit TempDirGuard(fs::path p) : root(std::move(p)) {}
+        ~TempDirGuard()
+        {
+            std::error_code ec;
+            fs::remove_all(root, ec);
+        }
+    };
+
+    std::error_code ec;
+    const fs::path tempRoot = fs::temp_directory_path(ec) / "dnd_project_file_manager_test";
+    REQUIRE_FALSE(ec);
+    fs::remove_all(tempRoot, ec);
+    REQUIRE(fs::create_directories(tempRoot, ec));
+    TempDirGuard guard(tempRoot);
+
+    CHECK(std::string(dnd::utils::fileManagerName()).size() > 0);
+    CHECK(std::string(dnd::utils::openInFileManagerLabel()).size() > 0);
+
+    std::string err;
+    CHECK_FALSE(dnd::utils::resolveFileManagerLaunch(fs::path{}, &err).has_value());
+    CHECK_FALSE(err.empty());
+
+    // Существующая папка -> OpenDirectory.
+    err.clear();
+    const auto dirLaunch = dnd::utils::resolveFileManagerLaunch(tempRoot, &err, false);
+    REQUIRE(dirLaunch.has_value());
+    CHECK(dirLaunch->action == dnd::utils::FileManagerAction::OpenDirectory);
+    CHECK(dirLaunch->target.is_absolute());
+    CHECK(err.empty());
+
+    // Существующий файл -> RevealFile.
+    const fs::path sampleFile = tempRoot / "party.dndch";
+    {
+        std::ofstream out(sampleFile);
+        out << "{}";
+    }
+    REQUIRE(fs::is_regular_file(sampleFile));
+    const auto fileLaunch = dnd::utils::resolveFileManagerLaunch(sampleFile, &err, false);
+    REQUIRE(fileLaunch.has_value());
+    CHECK(fileLaunch->action == dnd::utils::FileManagerAction::RevealFile);
+    CHECK(fileLaunch->target.filename() == "party.dndch");
+
+    // Отсутствующий каталог без createDirIfMissing -> ошибка и без запуска диспетчера.
+    const fs::path missingDir = tempRoot / "campaigns" / "nested";
+    CHECK_FALSE(dnd::utils::resolveFileManagerLaunch(missingDir, &err, false).has_value());
+    CHECK_FALSE(err.empty());
+    CHECK_FALSE(dnd::utils::openInFileManager(missingDir, &err, false));
+    CHECK_FALSE(err.empty());
+    CHECK_FALSE(fs::exists(missingDir));
+
+    // С createDirIfMissing = true каталог создаётся.
+    err.clear();
+    const auto createdLaunch = dnd::utils::resolveFileManagerLaunch(missingDir, &err, true);
+    REQUIRE(createdLaunch.has_value());
+    CHECK(createdLaunch->action == dnd::utils::FileManagerAction::OpenDirectory);
+    CHECK(fs::is_directory(missingDir));
+
+    // Подбор цели для последнего файла.
+    CHECK(dnd::utils::resolveSaveLocationTarget(sampleFile) == sampleFile);
+    CHECK(dnd::utils::resolveSaveLocationTarget(tempRoot / "deleted.dndsc") == tempRoot);
+    CHECK(dnd::utils::resolveSaveLocationTarget(fs::path{}) == dnd::utils::userDataDir());
+}
+
+TEST_CASE("AutosaveTimer и SettingsSerializer: настройка произвольного интервала и срабатывание", "[core][autosave]")
+{
+    namespace fs = std::filesystem;
+
+    struct TempDirGuard
+    {
+        fs::path root;
+        explicit TempDirGuard(fs::path p) : root(std::move(p)) {}
+        ~TempDirGuard()
+        {
+            std::error_code ec;
+            fs::remove_all(root, ec);
+        }
+    };
+
+    std::error_code ec;
+    const fs::path tempRoot = fs::temp_directory_path(ec) / "dnd_project_autosave_test";
+    REQUIRE_FALSE(ec);
+    fs::remove_all(tempRoot, ec);
+    REQUIRE(fs::create_directories(tempRoot, ec));
+    TempDirGuard guard(tempRoot);
+
+    dnd::core::AutosaveTimer timer;
+    timer.reset("v1");
+    CHECK_FALSE(timer.needsSave("v1"));
+    CHECK(timer.needsSave("v2"));
+
+    // Когда автосохранение выключено, время сбрасывается и триггер не срабатывает.
+    CHECK_FALSE(timer.step(sf::seconds(12.f), false, 5));
+    CHECK(timer.elapsed() == sf::Time::Zero);
+
+    // Произвольный интервал (например, 3 минуты = 180 секунд).
+    CHECK_FALSE(timer.step(sf::seconds(120.f), true, 3));
+    CHECK_FALSE(timer.step(sf::seconds(59.f), true, 3));
+    CHECK(timer.step(sf::seconds(1.5f), true, 3));
+    CHECK(timer.elapsed().asSeconds() < 1.f);
+
+    timer.markAutosaved("v2", "Auto-saved: party.dndch");
+    CHECK_FALSE(timer.needsSave("v2"));
+    CHECK(timer.elapsed() == sf::Time::Zero);
+    REQUIRE(timer.hasNotice());
+    CHECK(timer.noticeRemainingSeconds() == dnd::core::AutosaveTimer::kNoticeDurationSeconds);
+    CHECK(timer.noticeText() == "Auto-saved: party.dndch");
+
+    // Уведомление держится kNoticeDurationSeconds (4 секунды), затем исчезает.
+    CHECK_FALSE(timer.step(sf::seconds(dnd::core::AutosaveTimer::kNoticeDurationSeconds - 0.5f), true, 3));
+    CHECK(timer.hasNotice());
+    CHECK_FALSE(timer.step(sf::seconds(0.6f), true, 3));
+    CHECK_FALSE(timer.hasNotice());
+    CHECK(timer.noticeText().empty());
+
+    timer.markAutosaved("v3", "Auto-saved: party.dndch");
+    REQUIRE(timer.hasNotice());
+    timer.markSaved("v3");
+    CHECK_FALSE(timer.hasNotice());
+
+    dnd::core::AppConfig cfg;
+    CHECK(dnd::core::autosaveFilePath(cfg, "autosave_party.dndch") ==
+          dnd::utils::userDataDir() / "autosave_party.dndch");
+    cfg.saveDir = tempRoot.u8string();
+    CHECK(dnd::core::autosaveFilePath(cfg, "autosave_party.dndch") ==
+          tempRoot / "autosave_party.dndch");
+
+    cfg.autosaveEnabled = true;
+    cfg.autosaveIntervalMinutes = 7;
+    const fs::path settingsPath = tempRoot / "settings.json";
+    std::string err;
+    REQUIRE(dnd::core::SettingsSerializer::save(cfg, settingsPath, &err));
+
+    dnd::core::AppConfig loaded;
+    REQUIRE(dnd::core::SettingsSerializer::load(loaded, settingsPath, &err));
+    CHECK(loaded.autosaveEnabled);
+    CHECK(loaded.autosaveIntervalMinutes == 7);
 }

@@ -1,5 +1,7 @@
 #include "gui/DmSheetPanel.hpp"
 
+#include "core/Icons.hpp"
+#include "core/Localization.hpp"
 #include "gui/Widgets.hpp"
 
 #include <imgui.h>
@@ -12,6 +14,7 @@ namespace dnd::gui
 {
 
     using namespace entities;
+    using core::i18n::tr;
 
     namespace
     {
@@ -66,40 +69,40 @@ namespace dnd::gui
         }
     } // namespace
 
-    int DmSheetPanel::draw(Roster &roster)
+    int DmSheetPanel::draw(Roster &roster, core::ResourceManager &resources)
     {
         int openSheet = -1;
 
         if (roster.empty())
         {
-            ImGui::TextWrapped("The roster is empty. Use \"Add character\" on the Characters screen.");
+            ImGui::TextWrapped("%s", tr("The roster is empty. Use \"Add character\" on the Characters screen."));
             return openSheet;
         }
 
-        ImGui::Text("Players: %zu/%zu up    Enemies: %zu/%zu up", roster.countAlive(Side::Player),
+        ImGui::Text(tr("Players: %zu/%zu up    Enemies: %zu/%zu up"), roster.countAlive(Side::Player),
                     roster.count(Side::Player), roster.countAlive(Side::Enemy), roster.count(Side::Enemy));
 
         ImGui::SetNextItemWidth(ImGui::GetFontSize() * 9.f);
-        ImGui::InputInt("Amount", &m_amount);
+        ImGui::InputInt(tr("Amount"), &m_amount);
         m_amount = std::max(0, m_amount);
         ImGui::SameLine();
-        if (ImGui::Button("Long rest (all players)"))
+        if (gui::texturedButton(resources, "dm_long_rest", tr("Long rest (all players)"), ImVec2(0.f, 0.f), core::icons::kHeart))
             roster.longRestPlayers();
-        ImGui::TextColored(kMuted, "-HP / +HP apply \"Amount\" to that character.");
+        ImGui::TextColored(kMuted, "%s", tr("-HP / +HP apply \"Amount\" to that character."));
         drawLootBanner();
 
-        ImGui::SeparatorText("Players");
-        drawSide(roster, Side::Player, openSheet);
-        ImGui::SeparatorText("Enemies");
-        drawSide(roster, Side::Enemy, openSheet);
+        ImGui::SeparatorText(tr("Players"));
+        drawSide(roster, Side::Player, openSheet, resources);
+        ImGui::SeparatorText(tr("Enemies"));
+        drawSide(roster, Side::Enemy, openSheet, resources);
 
         // Подтверждение удаления — вне таблиц, в ID-контексте панели.
         if (m_openRemovePopup)
         {
-            ImGui::OpenPopup("Remove from roster?");
+            ImGui::OpenPopup(tr("Remove from roster?"));
             m_openRemovePopup = false;
         }
-        if (confirmRemovePopup("Remove from roster?", m_removeName))
+        if (confirmRemovePopup(tr("Remove from roster?"), m_removeName))
         {
             if (m_removeIndex >= 0)
                 roster.remove(static_cast<std::size_t>(m_removeIndex));
@@ -118,17 +121,17 @@ namespace dnd::gui
     void DmSheetPanel::drawLootBanner()
     {
         if (m_loot && !lootIsEmpty(*m_loot))
-            ImGui::TextColored(kLoot, "Scene loot: %s  -  press \"Loot\" on a hero to give it.",
+            ImGui::TextColored(kLoot, tr("Scene loot: %s  -  press \"Loot\" on a hero to give it."),
                                lootSummary(*m_loot).c_str());
         if (!m_status.empty())
             ImGui::TextColored(kMuted, "%s", m_status.c_str());
     }
 
-    void DmSheetPanel::drawSide(Roster &roster, Side side, int &openSheet)
+    void DmSheetPanel::drawSide(Roster &roster, Side side, int &openSheet, core::ResourceManager &resources)
     {
         if (roster.count(side) == 0)
         {
-            ImGui::TextColored(kMuted, "None.");
+            ImGui::TextColored(kMuted, "%s", tr("None."));
             return;
         }
 
@@ -140,16 +143,16 @@ namespace dnd::gui
                               ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg |
                                   ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_Resizable))
         {
-            ImGui::TableSetupColumn("Name", ImGuiTableColumnFlags_WidthStretch, 1.8f);
-            ImGui::TableSetupColumn("Class", ImGuiTableColumnFlags_WidthStretch, 1.5f);
-            ImGui::TableSetupColumn("HP", ImGuiTableColumnFlags_WidthStretch, 2.6f);
-            ImGui::TableSetupColumn("AC", ImGuiTableColumnFlags_WidthStretch, 0.55f);
-            ImGui::TableSetupColumn("PP", ImGuiTableColumnFlags_WidthStretch, 0.55f);
-            ImGui::TableSetupColumn("Init", ImGuiTableColumnFlags_WidthStretch, 0.65f);
-            ImGui::TableSetupColumn("Spells", ImGuiTableColumnFlags_WidthStretch, 2.4f);
-            ImGui::TableSetupColumn("Conditions", ImGuiTableColumnFlags_WidthStretch, 2.4f);
-            ImGui::TableSetupColumn("Equipment", ImGuiTableColumnFlags_WidthStretch, 2.6f);
-            ImGui::TableSetupColumn("Actions", ImGuiTableColumnFlags_WidthStretch, 4.2f);
+            ImGui::TableSetupColumn(tr("Name"), ImGuiTableColumnFlags_WidthStretch, 1.8f);
+            ImGui::TableSetupColumn(tr("Class"), ImGuiTableColumnFlags_WidthStretch, 1.5f);
+            ImGui::TableSetupColumn(tr("HP"), ImGuiTableColumnFlags_WidthStretch, 2.6f);
+            ImGui::TableSetupColumn(tr("AC"), ImGuiTableColumnFlags_WidthStretch, 0.55f);
+            ImGui::TableSetupColumn(tr("PP"), ImGuiTableColumnFlags_WidthStretch, 0.55f);
+            ImGui::TableSetupColumn(tr("Init"), ImGuiTableColumnFlags_WidthStretch, 0.65f);
+            ImGui::TableSetupColumn(tr("Spells"), ImGuiTableColumnFlags_WidthStretch, 2.4f);
+            ImGui::TableSetupColumn(tr("Conditions"), ImGuiTableColumnFlags_WidthStretch, 2.4f);
+            ImGui::TableSetupColumn(tr("Equipment"), ImGuiTableColumnFlags_WidthStretch, 2.6f);
+            ImGui::TableSetupColumn(tr("Actions"), ImGuiTableColumnFlags_WidthStretch, 4.2f);
             ImGui::TableHeadersRow();
 
             for (std::size_t i = 0; i < roster.size(); ++i)
@@ -166,14 +169,14 @@ namespace dnd::gui
 
                 ImGui::TableSetColumnIndex(0);
                 if (c.isDown())
-                    ImGui::TextColored(kBad, "%s (down)", c.name.c_str());
+                    ImGui::TextColored(kBad, tr("%s (down)"), c.name.c_str());
                 else
                     ImGui::TextUnformatted(c.name.c_str());
 
                 ImGui::TableSetColumnIndex(1);
-                ImGui::Text("%s %d", c.classData().displayName, c.level());
+                ImGui::Text("%s %d", tr(c.classData().displayName), c.level());
                 if (ImGui::IsItemHovered())
-                    ImGui::SetTooltip("Proficiency bonus %+d", c.proficiencyBonus());
+                    ImGui::SetTooltip(tr("Proficiency bonus %+d"), c.proficiencyBonus());
 
                 ImGui::TableSetColumnIndex(2);
                 hpBar(c);
@@ -185,9 +188,9 @@ namespace dnd::gui
                 ImGui::TableSetColumnIndex(4);
                 ImGui::Text("%d", c.passivePerception());
                 if (ImGui::IsItemHovered())
-                    ImGui::SetTooltip("Passive Perception: 10 + WIS %+d%s",
+                    ImGui::SetTooltip(tr("Passive Perception: 10 + WIS %+d%s"),
                                       c.modifier(Ability::Wisdom),
-                                      c.isProficientInPerception() ? " + proficiency" : "");
+                                      c.isProficientInPerception() ? tr(" + proficiency") : "");
 
                 ImGui::TableSetColumnIndex(5);
                 ImGui::Text("%+d", c.initiativeModifier());
@@ -207,13 +210,13 @@ namespace dnd::gui
                     inventoryTooltip(c);
 
                 ImGui::TableSetColumnIndex(9);
-                if (ImGui::SmallButton("-HP"))
+                if (iconButton(resources, "dmg", core::icons::kMinus, tr("-HP"), 26.f))
                     c.applyDamage(m_amount);
                 ImGui::SameLine();
-                if (ImGui::SmallButton("+HP"))
+                if (iconButton(resources, "heal", core::icons::kPlus, tr("+HP"), 26.f))
                     c.heal(m_amount);
                 ImGui::SameLine();
-                if (ImGui::SmallButton("Cond"))
+                if (iconButton(resources, "cond", core::icons::kWarning, tr("Conditions"), 26.f))
                     ImGui::OpenPopup("conditions");
                 if (ImGui::BeginPopup("conditions"))
                 {
@@ -223,21 +226,21 @@ namespace dnd::gui
                 if (canLoot)
                 {
                     ImGui::SameLine();
-                    if (ImGui::SmallButton("Loot"))
+                    if (iconButton(resources, "loot", core::icons::kCoin, tr("Loot"), 26.f))
                     {
                         const LootResult got = c.receiveLoot(*m_loot);
                         m_lootRecipient = static_cast<int>(i);
                         char msg[160];
-                        std::snprintf(msg, sizeof(msg), "%s received %d gp and %d item(s).",
+                        std::snprintf(msg, sizeof(msg), tr("%s received %d gp and %d item(s)."),
                                       c.name.c_str(), got.gold, got.itemUnits);
                         m_status = msg;
                     }
                 }
                 ImGui::SameLine();
-                if (ImGui::SmallButton("Sheet"))
+                if (iconButton(resources, "sheet", core::icons::kBag, tr("Sheet"), 26.f))
                     openSheet = static_cast<int>(i);
                 ImGui::SameLine();
-                if (ImGui::SmallButton("X"))
+                if (iconButton(resources, "remove", core::icons::kTrash, tr("Remove"), 26.f))
                 {
                     m_removeIndex = static_cast<int>(i);
                     m_removeName = c.name;

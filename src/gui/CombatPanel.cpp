@@ -1,5 +1,6 @@
 #include "gui/CombatPanel.hpp"
 
+#include "core/Localization.hpp"
 #include "entities/AbilityScores.hpp"
 #include "gui/Widgets.hpp"
 
@@ -12,6 +13,7 @@ namespace dnd::gui
 {
 
     using namespace entities;
+    using core::i18n::tr;
 
     namespace
     {
@@ -82,9 +84,9 @@ namespace dnd::gui
         int openSheet = -1;
         m_tracker.syncWithRoster(roster);
 
-        if (ImGui::CollapsingHeader("Check / Saving throw", ImGuiTreeNodeFlags_DefaultOpen))
+        if (ImGui::CollapsingHeader(tr("Check / Saving throw"), ImGuiTreeNodeFlags_DefaultOpen))
             drawCheckResolver(roster, rng);
-        if (ImGui::CollapsingHeader("Initiative tracker", ImGuiTreeNodeFlags_DefaultOpen))
+        if (ImGui::CollapsingHeader(tr("Initiative tracker"), ImGuiTreeNodeFlags_DefaultOpen))
             drawInitiativeTracker(roster, rng, openSheet);
         return openSheet;
     }
@@ -96,47 +98,47 @@ namespace dnd::gui
         if (m_node && m_node->check)
         {
             const scenario::CheckDefinition &c = *m_node->check;
-            ImGui::TextColored(kAccent, "Scene challenge: %s %s%s%s, DC %d",
-                               c.type == scenario::CheckType::SavingThrow ? "Saving throw" : "Skill check",
-                               shortName(c.ability), c.skill.empty() ? "" : " / ", c.skill.c_str(), c.dc);
+            ImGui::TextColored(kAccent, tr("Scene challenge: %s %s%s%s, DC %d"),
+                               c.type == scenario::CheckType::SavingThrow ? tr("Saving throw") : tr("Skill check"),
+                               tr(shortName(c.ability)), c.skill.empty() ? "" : " / ", c.skill.c_str(), c.dc);
             ImGui::SameLine();
-            if (ImGui::SmallButton("Use scene check"))
+            if (ImGui::SmallButton(tr("Use scene check")))
                 useSceneCheck();
         }
 
-        ImGui::RadioButton("Skill check", &m_checkType, 0);
+        ImGui::RadioButton(tr("Skill check"), &m_checkType, 0);
         ImGui::SameLine();
-        ImGui::RadioButton("Saving throw", &m_checkType, 1);
+        ImGui::RadioButton(tr("Saving throw"), &m_checkType, 1);
 
         m_ability = std::clamp(m_ability, 0, static_cast<int>(kAbilityCount) - 1);
-        if (ImGui::BeginCombo("Ability", fullName(kAllAbilities[static_cast<std::size_t>(m_ability)])))
+        if (ImGui::BeginCombo(tr("Ability"), tr(fullName(kAllAbilities[static_cast<std::size_t>(m_ability)]))))
         {
             for (int i = 0; i < static_cast<int>(kAbilityCount); ++i)
-                if (ImGui::Selectable(fullName(kAllAbilities[static_cast<std::size_t>(i)]), i == m_ability))
+                if (ImGui::Selectable(tr(fullName(kAllAbilities[static_cast<std::size_t>(i)])), i == m_ability))
                     m_ability = i;
             ImGui::EndCombo();
         }
 
         if (m_checkType == 0)
         {
-            inputText("Skill (optional)", m_skill);
+            inputText(tr("Skill (optional)"), m_skill);
             const std::optional<bool> autoProf = proficiencyOverride();
             if (autoProf.has_value())
-                ImGui::Checkbox("Proficient in skill (+proficiency bonus)", &m_skillProficient);
+                ImGui::Checkbox(tr("Proficient in skill (+proficiency bonus)"), &m_skillProficient);
             else
-                ImGui::TextColored(kMuted, "Perception: proficiency is taken from the hero's sheet.");
+                ImGui::TextColored(kMuted, "%s", tr("Perception: proficiency is taken from the hero's sheet."));
         }
 
         ImGui::SetNextItemWidth(ImGui::GetFontSize() * 9.f);
-        ImGui::InputInt("DC", &m_dc);
+        ImGui::InputInt(tr("DC"), &m_dc);
         m_dc = std::clamp(m_dc, 1, 30);
         ImGui::SetNextItemWidth(ImGui::GetFontSize() * 9.f);
-        ImGui::InputInt("Extra bonus", &m_extraBonus);
+        ImGui::InputInt(tr("Extra bonus"), &m_extraBonus);
         m_extraBonus = std::clamp(m_extraBonus, -20, 20);
 
         if (roster.empty())
         {
-            ImGui::TextColored(kMuted, "The roster is empty.");
+            ImGui::TextColored(kMuted, "%s", tr("The roster is empty."));
             ImGui::PopID();
             return;
         }
@@ -150,14 +152,14 @@ namespace dnd::gui
         std::snprintf(previewMod, sizeof(previewMod), "%+d",
                       combat::modifierForCheck(preview, check, prof, m_extraBonus));
         const std::string previewLabel = characterLabel(preview) + "  (" + previewMod + ")";
-        if (ImGui::BeginCombo("Hero", previewLabel.c_str()))
+        if (ImGui::BeginCombo(tr("Hero"), previewLabel.c_str()))
         {
             for (int i = 0; i < static_cast<int>(roster.size()); ++i)
             {
                 const RosterEntry &e = roster.at(static_cast<std::size_t>(i));
                 char mod[16];
                 std::snprintf(mod, sizeof(mod), "%+d", combat::modifierForCheck(e.character, check, prof, m_extraBonus));
-                const std::string label = std::string("[") + toString(e.side) + "] " + characterLabel(e.character) +
+                const std::string label = std::string("[") + tr(toString(e.side)) + "] " + characterLabel(e.character) +
                                           "  (" + mod + ")";
                 ImGui::PushID(i);
                 if (ImGui::Selectable(label.c_str(), i == m_target))
@@ -168,17 +170,17 @@ namespace dnd::gui
         }
 
         ImGui::SetNextItemWidth(ImGui::GetFontSize() * 9.f);
-        ImGui::InputInt("Player d20 roll", &m_roll);
+        ImGui::InputInt(tr("Player d20 roll"), &m_roll);
         m_roll = std::clamp(m_roll, 1, 20);
 
         const Character &target = roster.at(static_cast<std::size_t>(m_target)).character;
-        if (ImGui::Button("Resolve"))
+        if (ImGui::Button(tr("Resolve")))
         {
             m_lastOutcome = combat::resolveCheck(target, check, m_roll, prof, m_extraBonus);
             pushEvent(combat::formatCheckOutcome(*m_lastOutcome));
         }
         ImGui::SameLine();
-        if (ImGui::Button("Roll d20"))
+        if (ImGui::Button(tr("Roll d20")))
         {
             m_lastOutcome = combat::rollAndResolveCheck(target, check, rng, prof, m_extraBonus);
             m_roll = m_lastOutcome->diceRoll;
@@ -189,12 +191,12 @@ namespace dnd::gui
         {
             const combat::CheckOutcome &o = *m_lastOutcome;
             ImGui::PushStyleColor(ImGuiCol_Text, o.success ? kGood : kBad);
-            ImGui::Text("%s  (roll %d %+d = %d vs DC %d)", o.verdict(), o.diceRoll, o.modifier, o.total, o.dc);
+            ImGui::Text(tr("%s  (roll %d %+d = %d vs DC %d)"), o.verdict(), o.diceRoll, o.modifier, o.total, o.dc);
             ImGui::PopStyleColor();
             if (o.natural20)
-                ImGui::TextColored(kAccent, "NAT 20!");
+                ImGui::TextColored(kAccent, "%s", tr("NAT 20!"));
             else if (o.natural1)
-                ImGui::TextColored(kBad, "NAT 1!");
+                ImGui::TextColored(kBad, "%s", tr("NAT 1!"));
             ImGui::TextColored(kMuted, "%s", o.characterName.c_str());
         }
         ImGui::PopID();
@@ -205,63 +207,63 @@ namespace dnd::gui
         ImGui::PushID("initiative");
 
         // --- управление боем ---
-        ImGui::Text("Round %d", m_tracker.round());
+        ImGui::Text(tr("Round %d"), m_tracker.round());
         if (const combat::Combatant *active = m_tracker.activeCombatant())
         {
             if (active->rosterIndex < roster.size())
             {
                 ImGui::SameLine();
-                ImGui::TextColored(kAccent, "  Turn: %s", roster.at(active->rosterIndex).character.name.c_str());
+                ImGui::TextColored(kAccent, tr("  Turn: %s"), roster.at(active->rosterIndex).character.name.c_str());
             }
         }
 
-        if (ImGui::Button("Start combat"))
+        if (ImGui::Button(tr("Start combat")))
         {
             m_tracker.addPlayersFromRoster(roster, nullptr);
             m_tracker.startCombat(&roster);
-            pushEvent("Combat started (round 1).");
+            pushEvent(tr("Combat started (round 1)."));
         }
         ImGui::SameLine();
-        if (ImGui::Button("Prev turn"))
+        if (ImGui::Button(tr("Prev turn")))
             m_tracker.previousTurn(&roster);
         ImGui::SameLine();
-        if (ImGui::Button("Next turn"))
+        if (ImGui::Button(tr("Next turn")))
         {
             const int roundBefore = m_tracker.round();
             const combat::Combatant *c = m_tracker.nextTurn(&roster);
             if (m_tracker.round() != roundBefore)
-                pushEvent("Round " + std::to_string(m_tracker.round()) + " begins.");
+                pushEvent(std::string(tr("Round")) + " " + std::to_string(m_tracker.round()) + " " + tr("begins."));
             if (c && c->rosterIndex < roster.size())
-                pushEvent("Turn: " + roster.at(c->rosterIndex).character.name);
+                pushEvent(std::string(tr("Turn: ")) + roster.at(c->rosterIndex).character.name);
         }
 
-        if (ImGui::Button("Roll enemies init"))
+        if (ImGui::Button(tr("Roll enemies init")))
             m_tracker.rollInitiativeForEnemies(roster, rng);
         ImGui::SameLine();
-        if (ImGui::Button("Roll all init"))
+        if (ImGui::Button(tr("Roll all init")))
             m_tracker.rollInitiativeForAll(roster, rng);
         ImGui::SameLine();
-        if (ImGui::Button("Sync heroes"))
+        if (ImGui::Button(tr("Sync heroes")))
             m_tracker.addPlayersFromRoster(roster, nullptr);
         ImGui::SameLine();
-        if (ImGui::Button("Clear enemies"))
+        if (ImGui::Button(tr("Clear enemies")))
             m_tracker.removeEnemies(roster);
         ImGui::SameLine();
-        if (ImGui::Button("Reset"))
+        if (ImGui::Button(tr("Reset")))
         {
             m_tracker.removeEnemies(roster);
             m_tracker.clear();
-            pushEvent("Combat ended.");
+            pushEvent(tr("Combat ended."));
         }
 
         // --- загрузка врагов ---
         if (m_graph && m_node && !m_node->enemyIds.empty())
         {
-            const std::string label = "Load scene foes (" + std::to_string(m_node->enemyIds.size()) + ")";
+            const std::string label = std::string(tr("Load scene foes")) + " (" + std::to_string(m_node->enemyIds.size()) + ")";
             if (ImGui::Button(label.c_str()))
             {
                 const std::size_t n = m_tracker.loadNodeEnemies(roster, *m_graph, *m_node, &rng, false);
-                pushEvent("Loaded " + std::to_string(n) + " enemy(ies) from the scene.");
+                pushEvent(std::string(tr("Loaded")) + " " + std::to_string(n) + " " + tr("enemy(ies) from the scene."));
             }
         }
         if (m_graph && !m_graph->enemies.empty())
@@ -280,21 +282,21 @@ namespace dnd::gui
                 ImGui::EndCombo();
             }
             ImGui::SameLine();
-            if (ImGui::Button("Add enemy"))
+            if (ImGui::Button(tr("Add enemy")))
             {
                 const scenario::EnemyTemplate &tpl = m_graph->enemies[static_cast<std::size_t>(m_enemyPick)];
                 const std::size_t idx = m_tracker.spawnEnemyFromTemplate(roster, tpl, &rng);
-                pushEvent("Enemy joined the fight: " + roster.at(idx).character.name);
+                pushEvent(std::string(tr("Enemy joined the fight: ")) + roster.at(idx).character.name);
             }
         }
 
         ImGui::SetNextItemWidth(ImGui::GetFontSize() * 9.f);
-        ImGui::InputInt("Damage / heal amount", &m_amount);
+        ImGui::InputInt(tr("Damage / heal amount"), &m_amount);
         m_amount = std::max(0, m_amount);
 
         if (m_tracker.empty())
         {
-            ImGui::TextColored(kMuted, "No combatants. Press \"Start combat\" or load enemies.");
+            ImGui::TextColored(kMuted, "%s", tr("No combatants. Press \"Start combat\" or load enemies."));
             ImGui::PopID();
             return;
         }
@@ -307,14 +309,14 @@ namespace dnd::gui
         if (ImGui::BeginTable("queue", 8,
                               ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp))
         {
-            ImGui::TableSetupColumn("Turn", ImGuiTableColumnFlags_WidthStretch, 0.5f);
-            ImGui::TableSetupColumn("Init", ImGuiTableColumnFlags_WidthStretch, 1.2f);
-            ImGui::TableSetupColumn("Name", ImGuiTableColumnFlags_WidthStretch, 1.8f);
-            ImGui::TableSetupColumn("Side", ImGuiTableColumnFlags_WidthStretch, 0.8f);
-            ImGui::TableSetupColumn("HP", ImGuiTableColumnFlags_WidthStretch, 2.4f);
-            ImGui::TableSetupColumn("AC", ImGuiTableColumnFlags_WidthStretch, 0.5f);
-            ImGui::TableSetupColumn("Conditions", ImGuiTableColumnFlags_WidthStretch, 2.2f);
-            ImGui::TableSetupColumn("Actions", ImGuiTableColumnFlags_WidthStretch, 3.2f);
+            ImGui::TableSetupColumn(tr("Turn"), ImGuiTableColumnFlags_WidthStretch, 0.5f);
+            ImGui::TableSetupColumn(tr("Init"), ImGuiTableColumnFlags_WidthStretch, 1.2f);
+            ImGui::TableSetupColumn(tr("Name"), ImGuiTableColumnFlags_WidthStretch, 1.8f);
+            ImGui::TableSetupColumn(tr("Side"), ImGuiTableColumnFlags_WidthStretch, 0.8f);
+            ImGui::TableSetupColumn(tr("HP"), ImGuiTableColumnFlags_WidthStretch, 2.4f);
+            ImGui::TableSetupColumn(tr("AC"), ImGuiTableColumnFlags_WidthStretch, 0.5f);
+            ImGui::TableSetupColumn(tr("Conditions"), ImGuiTableColumnFlags_WidthStretch, 2.2f);
+            ImGui::TableSetupColumn(tr("Actions"), ImGuiTableColumnFlags_WidthStretch, 3.2f);
             ImGui::TableHeadersRow();
 
             const auto &list = m_tracker.combatants();
@@ -348,12 +350,12 @@ namespace dnd::gui
 
                 ImGui::TableSetColumnIndex(2);
                 if (c.isDown())
-                    ImGui::TextColored(kBad, "%s (down)", c.name.c_str());
+                    ImGui::TextColored(kBad, tr("%s (down)"), c.name.c_str());
                 else
                     ImGui::TextUnformatted(c.name.c_str());
 
                 ImGui::TableSetColumnIndex(3);
-                ImGui::TextUnformatted(toString(entry.side));
+                ImGui::TextUnformatted(tr(toString(entry.side)));
 
                 ImGui::TableSetColumnIndex(4);
                 hpBar(c);
@@ -368,13 +370,13 @@ namespace dnd::gui
                     conditionBadges(c);
 
                 ImGui::TableSetColumnIndex(7);
-                if (ImGui::SmallButton("-HP"))
+                if (ImGui::SmallButton(tr("-HP")))
                     c.applyDamage(m_amount);
                 ImGui::SameLine();
-                if (ImGui::SmallButton("+HP"))
+                if (ImGui::SmallButton(tr("+HP")))
                     c.heal(m_amount);
                 ImGui::SameLine();
-                if (ImGui::SmallButton("Cond"))
+                if (ImGui::SmallButton(tr("Cond")))
                     ImGui::OpenPopup("conditions");
                 if (ImGui::BeginPopup("conditions"))
                 {
@@ -382,10 +384,10 @@ namespace dnd::gui
                     ImGui::EndPopup();
                 }
                 ImGui::SameLine();
-                if (ImGui::SmallButton("Sheet"))
+                if (ImGui::SmallButton(tr("Sheet")))
                     openSheet = static_cast<int>(cb.rosterIndex);
                 ImGui::SameLine();
-                if (ImGui::SmallButton("X"))
+                if (ImGui::SmallButton(tr("X")))
                     removeIndex = static_cast<int>(i);
                 ImGui::PopID();
             }

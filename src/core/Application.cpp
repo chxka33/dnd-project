@@ -2,10 +2,16 @@
 #include "core/CharactersState.hpp"
 #include "core/EditorState.hpp"
 #include "core/SimulatorState.hpp"
+#include "core/Localization.hpp"
 #include "core/MainMenuState.hpp"
 #include "core/OptionsState.hpp"
 #include "core/SettingsSerializer.hpp"
+#include "core/SimulatorState.hpp"
+#include "core/Theme.hpp"
+#include "utils/ExecutablePath.hpp"
+#include "utils/FileDialog.hpp"
 
+#include <SFML/Graphics/Image.hpp>
 #include <SFML/System/Clock.hpp>
 
 #include <imgui-SFML.h>
@@ -31,57 +37,11 @@ namespace dnd::core
             }
             return config;
         }
-
-        /// Основной шрифт интерфейса — пиксельный Press Start 2P (лицензия OFL, см. assets/fonts).
-        /// Рисуется в базовых 8 px (родная сетка шрифта); итоговый размер задаёт
-        /// FontGlobalScale из UiScale, поэтому интерфейс масштабируется как раньше.
-        constexpr const char *kMainFontFile = "fonts/PressStart2P-Regular.ttf";
-        constexpr float kMainFontSize = 8.f;
-
-        /// Инициализирует ImGui-SFML и подключает основной шрифт.
-        /// Если файла шрифта нет — молча остаёмся на встроенном шрифте ImGui.
-        /// Вызывать после каждого создания окна: Shutdown() уничтожает атлас шрифтов.
-        bool initImGui(sf::RenderWindow &window, const std::string &assetRoot)
-        {
-            // false — не подгружать встроенный шрифт автоматически, мы подключим свой.
-            if (!ImGui::SFML::Init(window, false))
-                return false;
-
-            ImGuiIO &io = ImGui::GetIO();
-            io.IniFilename = nullptr;
-
-            // Латиница + кириллица (в интерфейсе есть русский текст) + типографика.
-            // Диапазоны должны жить дольше атласа, поэтому static.
-            static ImVector<ImWchar> ranges;
-            if (ranges.empty())
-            {
-                ImFontGlyphRangesBuilder builder;
-                builder.AddRanges(io.Fonts->GetGlyphRangesCyrillic()); // ASCII, Latin-1 («», ×) и кириллица
-                static const ImWchar extra[] = {0x2010, 0x2027, // тире, кавычки, многоточие
-                                                0x2190, 0x2193, // стрелки
-                                                0};
-                builder.AddRanges(extra);
-                builder.BuildRanges(&ranges);
-            }
-
-            const std::string fontPath = (std::filesystem::path(assetRoot) / kMainFontFile).string();
-
-            ImFontConfig cfg;
-            cfg.OversampleH = cfg.OversampleV = 1; // пиксельный шрифт: без сглаживания
-            cfg.PixelSnapH = true;
-            ImFont *font = std::filesystem::exists(fontPath)
-                               ? io.Fonts->AddFontFromFileTTF(fontPath.c_str(), kMainFontSize, &cfg, ranges.Data)
-                               : nullptr;
-            if (font == nullptr)
-                io.Fonts->AddFontDefault(); // запасной вариант, чтобы приложение запустилось
-
-            return ImGui::SFML::UpdateFontTexture();
-        }
     } // namespace
 
     Application::Application(const AppConfig &config)
         : m_config(loadConfiguration(config)), m_window([&]
-                                     {
+                                                        {
         if (m_config.screenMode == AppConfig::ScreenMode::Fullscreen)
         {
             // Эксклюзивный fullscreen, меняет разрешение монитора
@@ -103,15 +63,28 @@ namespace dnd::core
           m_context{m_window, m_resources, m_states, m_roster, m_config}
     {
         m_window.setFramerateLimit(m_config.fps);
-        m_resources.setAssetRoot(m_config.assetRoot);
+        {
+            std::filesystem::path root = std::filesystem::u8path(m_config.assetRoot);
+            if (root.is_relative())
+                root = utils::resourceDir() / root;
+            m_resources.setAssetRoot(root.string());
+        }
+        m_hasDefaultCursor = m_defaultCursor.loadFromSystem(sf::Cursor::Arrow);
 
-        // imgui.ini отключён (внутри initImGui) — позже его можно вернуть для запоминания раскладки окон.
-        if (!initImGui(m_window, m_config.assetRoot))
+        applyWindowIcon();
+        i18n::setLanguage(m_config.language);
+
+        // loadDefaultFont=false: свой шрифт (с кириллицей) грузится в setupImGuiAppearance().
+        // Отключаем imgui.ini — позже его можно вернуть для запоминания раскладки окон.
+        if (!ImGui::SFML::Init(m_window, false))
         {
             throw std::runtime_error("Failed to initialise ImGui-SFML");
         }
+        ImGui::GetIO().IniFilename = nullptr;
+        setupImGuiAppearance();
 
         m_states.setContext(&m_context);
+        utils::setDialogWindow(&m_window, m_config.screenMode == AppConfig::ScreenMode::Fullscreen);
         registerStates();
         m_states.requestSwitch(StateId::MainMenu);
         m_states.applyPending();
@@ -119,6 +92,9 @@ namespace dnd::core
 
     Application::~Application()
     {
+        utils::setDialogWindow(nullptr, false);
+        if (m_hasDefaultCursor && m_window.isOpen())
+            m_window.setMouseCursor(m_defaultCursor);
         ImGui::SFML::Shutdown();
     }
 
@@ -143,10 +119,34 @@ namespace dnd::core
         // любое значение > 0 — ручной масштаб из экрана Options.
     }
 
+    void Application::setupImGuiAppearance()
+    {
+        theme::applyStyle();
+        theme::loadFonts(m_resources.assetRoot(), m_config.uiFont);
+        if (!ImGui::SFML::UpdateFontTexture())
+            throw std::runtime_error("Failed to upload ImGui font atlas");
+    }
+
+    void Application::applyWindowIcon()
+    {
+        std::filesystem::path root = std::filesystem::u8path(m_config.assetRoot);
+        if (root.is_relative())
+            root = utils::resourceDir() / root;
+        const std::filesystem::path iconPath = root / "textures" / "app_icon.png";
+
+        sf::Image icon;
+        if (icon.loadFromFile(iconPath.string()))
+            m_window.setIcon(icon.getSize().x, icon.getSize().y, icon.getPixelsPtr());
+        // Если файла нет - окно остаётся с иконкой по умолчанию, без ошибки.
+    }
+
     void Application::recreateWindow()
     {
-        // При смене режима/разрешения SFML уничтожает старый OpenGL-контекст,
-        // поэтому ImGui-SFML нужно инициализировать заново уже после создания окна.
+        // На X11 ImGui::SFML хранит собственные X11-курсоры; перед их освобождением
+        // переключаем окно на долговечный системный курсор, иначе cleanup() у старого окна
+        // вызовет XDefineCursor с уже удалённым Cursor ID (BadCursor).
+        if (m_hasDefaultCursor && m_window.isOpen())
+            m_window.setMouseCursor(m_defaultCursor);
         ImGui::SFML::Shutdown();
 
         sf::VideoMode mode;
@@ -170,9 +170,13 @@ namespace dnd::core
 
         m_window.create(mode, m_config.title, style);
         m_window.setFramerateLimit(m_config.fps);
+        applyWindowIcon();
 
-        if (!initImGui(m_window, m_config.assetRoot))
+        if (!ImGui::SFML::Init(m_window, false))
             throw std::runtime_error("Failed to re-initialise ImGui-SFML after window change");
+        ImGui::GetIO().IniFilename = nullptr;
+        setupImGuiAppearance();
+        utils::setDialogWindow(&m_window, m_config.screenMode == AppConfig::ScreenMode::Fullscreen);
     }
 
     void Application::processEvents()

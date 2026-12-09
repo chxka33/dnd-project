@@ -6,6 +6,7 @@
 #include "entities/Roster.hpp"
 
 #include <SFML/Graphics/RenderWindow.hpp>
+#include <SFML/Window/Cursor.hpp>
 
 #include <string>
 
@@ -38,8 +39,12 @@ namespace dnd::core
         void processEvents();
         void registerStates();
         void recreateWindow();
+        void setupImGuiAppearance(); ///< шрифт (кириллица) + тема оформления; вызывать после каждого Init
+        void applyWindowIcon();      ///< иконка окна/панели задач
 
         AppConfig m_config;
+        sf::Cursor m_defaultCursor;
+        bool m_hasDefaultCursor = false;
         sf::RenderWindow m_window;
         ResourceManager m_resources;
         StateManager m_states;

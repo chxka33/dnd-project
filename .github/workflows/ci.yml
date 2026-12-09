@@ -1,0 +1,144 @@
+name: CI
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: Lint (cppcheck)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install cppcheck
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends cppcheck
+
+      - name: Run cppcheck
+        run: |
+          cppcheck \
+            -q \
+            --enable=warning,performance,portability \
+            --std=c++17 \
+            --error-exitcode=1 \
+            --suppress=normalCheckLevelMaxBranches \
+            --suppress=returnReference:src/scenario/ScenarioGraph.cpp:112 \
+            -I include \
+            src/ tests/
+
+  build-and-test:
+    name: Build, Test & Upload Artifact (${{ matrix.platform }})
+    needs: lint
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: linux
+            os: ubuntu-24.04
+            cmake_args: -DDND_BUILD_TESTS=ON
+          - platform: macos
+            os: macos-latest
+            cmake_args: -DDND_MACOS_UNIVERSAL=ON -DDND_BUILD_TESTS=OFF
+          - platform: windows
+            os: windows-latest
+            cmake_args: -DDND_BUILD_TESTS=OFF
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Linux build dependencies
+        if: matrix.platform == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            cmake \
+            make \
+            libx11-dev \
+            libxrandr-dev \
+            libxcursor-dev \
+            libxi-dev \
+            libudev-dev \
+            libfreetype-dev \
+            libgl1-mesa-dev
+
+      - name: Get runner image version
+        id: image
+        shell: bash
+        run: echo "version=${ImageOS:-unknown}-${ImageVersion:-unknown}" >> "$GITHUB_OUTPUT"
+
+      - name: Cache CMake build
+        uses: actions/cache@v4
+        with:
+          path: build
+          key: cmake-build-${{ matrix.os }}-${{ runner.arch }}-${{ steps.image.outputs.version }}-${{ hashFiles('CMakeLists.txt') }}
+
+      - name: Configure CMake
+        run: >
+          cmake -S . -B build
+          -DCMAKE_BUILD_TYPE=Release
+          -DBUILD_SHARED_LIBS=OFF
+          ${{ matrix.cmake_args }}
+
+      - name: Clean cached macOS bundle
+        if: matrix.platform == 'macos'
+        run: rm -rf build/dnd_project.app
+
+      - name: Build
+        run: cmake --build build --config Release --parallel
+
+      # Тесты гоняем только на Linux: CTest на Windows ломает не-ASCII
+      # (кириллические) имена тестов при передаче их в Catch2 как фильтр.
+      - name: Run unit tests (Linux only)
+        if: matrix.platform == 'linux'
+        run: ctest --test-dir build -C Release --output-on-failure
+
+      - name: Prepare artifact directory (Linux)
+        if: matrix.platform == 'linux'
+        run: |
+          rm -rf dist
+          mkdir -p dist
+          cp build/dnd_project dist/
+          cp -r assets dist/assets
+
+      - name: Prepare artifact directory (macOS)
+        if: matrix.platform == 'macos'
+        run: |
+          rm -rf dist
+          mkdir -p dist
+          APP=build/dnd_project.app
+          test -f "$APP/Contents/MacOS/dnd_project"
+          test -d "$APP/Contents/Resources/assets"
+          test ! -e "$APP/Contents/MacOS/assets"
+          test -d "$APP/Contents/Frameworks/freetype.framework"
+          lipo "$APP/Contents/MacOS/dnd_project" -verify_arch arm64 x86_64
+          lipo -info "$APP/Contents/MacOS/dnd_project"
+          otool -L "$APP/Contents/MacOS/dnd_project"
+          otool -l "$APP/Contents/MacOS/dnd_project" | grep -A4 LC_BUILD_VERSION | grep minos
+          codesign --verify --deep --strict --verbose=2 "$APP"
+          tar -czf dist/dnd-project-macos.tar.gz -C build dnd_project.app
+
+      - name: Prepare artifact directory (Windows)
+        if: matrix.platform == 'windows'
+        shell: pwsh
+        run: |
+          if (Test-Path dist) { Remove-Item -Recurse -Force dist }
+          New-Item -ItemType Directory -Path dist | Out-Null
+          $exe = if (Test-Path build/Release/dnd_project.exe) { "build/Release/dnd_project.exe" } else { "build/dnd_project.exe" }
+          Copy-Item $exe dist/
+          Copy-Item -Recurse assets dist/assets
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: dnd-project-${{ matrix.platform }}-${{ github.sha }}
+          path: dist/
+          retention-days: 30
+          if-no-files-found: error

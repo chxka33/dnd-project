@@ -6,6 +6,9 @@
 #include <cmath>
 #include <string>
 #include <unordered_map>
+#include "core/Localization.hpp"
+
+using dnd::core::i18n::tr;
 
 namespace dnd::gui::editor
 {
@@ -289,7 +292,11 @@ namespace dnd::gui::editor
                 else if (const Node *node = hitNode(order, mouse))
                 {
                     select(node->id());
-                    if (!m_readOnly)
+                    if (m_readOnly)
+                    {
+                        m_drag = Drag::Pan;
+                    }
+                    else
                     {
                         m_drag = Drag::MoveNode;
                         m_dragNode = node->id();
@@ -361,6 +368,7 @@ namespace dnd::gui::editor
                         connect(graph, m_dragNode, target->id());
                 }
                 m_drag = Drag::None;
+                m_dragNode.clear();
             }
         }
 
@@ -553,23 +561,23 @@ namespace dnd::gui::editor
                     switch (node->type())
                     {
                     case NodeType::Story:
-                        footer = "Scene";
+                        footer = tr("Scene");
                         break;
                     case NodeType::Choice:
-                        footer = "Fork x" + std::to_string(static_cast<const ChoiceNode *>(node)->choices().size());
+                        footer = std::string(tr("Fork x")) + std::to_string(static_cast<const ChoiceNode *>(node)->choices().size());
                         break;
                     case NodeType::Random:
-                        footer = "Roll d" + std::to_string(static_cast<const RandomNode *>(node)->diceSides());
+                        footer = std::string(tr("Roll d")) + std::to_string(static_cast<const RandomNode *>(node)->diceSides());
                         break;
                     }
                     if (node->check)
                         footer += std::string("  |  ") +
-                                  (node->check->type == CheckType::SavingThrow ? "Save " : "Check ") +
-                                  "DC " + std::to_string(node->check->dc);
+                                  (node->check->type == CheckType::SavingThrow ? tr("Save ") : tr("Check ")) +
+                                  tr("DC ") + std::to_string(node->check->dc);
                     if (node->loot)
-                        footer += "  |  Loot";
+                        footer += std::string("  |  ") + tr("Loot");
                     if (!node->enemyIds.empty())
-                        footer += "  |  Foes " + std::to_string(node->enemyIds.size());
+                        footer += std::string("  |  ") + tr("Foes ") + std::to_string(node->enemyIds.size());
                     const ImVec4 footClip(min.x + pad, max.y - 20.f * m_zoom, max.x - pad, max.y);
                     dl->AddText(font, 12.f * m_zoom, ImVec2(footClip.x, footClip.y + 3.f * m_zoom),
                                 IM_COL32(150, 140, 125, 255), footer.c_str(), nullptr, 0.f, &footClip);
@@ -581,12 +589,12 @@ namespace dnd::gui::editor
             if (node->id() == graph.startId())
             {
                 const float fs = 12.f * std::max(m_zoom, 0.7f);
-                const ImVec2 ts = font->CalcTextSizeA(fs, FLT_MAX, 0.f, "START");
+                const ImVec2 ts = font->CalcTextSizeA(fs, FLT_MAX, 0.f, tr("START"));
                 const ImVec2 tl(min.x, min.y - ts.y - 6.f * m_zoom);
                 dl->AddRectFilled(tl, ImVec2(tl.x + ts.x + 10.f * m_zoom, min.y - 1.f), IM_COL32(60, 150, 70, 255),
                                   3.f * m_zoom);
                 dl->AddText(font, fs, ImVec2(tl.x + 5.f * m_zoom, tl.y + 2.f * m_zoom),
-                            IM_COL32(255, 255, 255, 255), "START");
+                            IM_COL32(255, 255, 255, 255), tr("START"));
                 badgeX = tl.x + ts.x + 16.f * m_zoom;
             }
 
@@ -594,12 +602,12 @@ namespace dnd::gui::editor
             if (isActive)
             {
                 const float fs = 12.f * std::max(m_zoom, 0.7f);
-                const ImVec2 ts = font->CalcTextSizeA(fs, FLT_MAX, 0.f, "PARTY");
+                const ImVec2 ts = font->CalcTextSizeA(fs, FLT_MAX, 0.f, tr("PARTY"));
                 const ImVec2 tl(badgeX, min.y - ts.y - 6.f * m_zoom);
                 dl->AddRectFilled(tl, ImVec2(tl.x + ts.x + 10.f * m_zoom, min.y - 1.f), IM_COL32(40, 170, 110, 255),
                                   3.f * m_zoom);
                 dl->AddText(font, fs, ImVec2(tl.x + 5.f * m_zoom, tl.y + 2.f * m_zoom),
-                            IM_COL32(255, 255, 255, 255), "PARTY");
+                            IM_COL32(255, 255, 255, 255), tr("PARTY"));
             }
 
             // Порты: вход слева, выход справа (за него тянут новую связь).
@@ -642,16 +650,16 @@ namespace dnd::gui::editor
             Node &node = graph.at(m_ctxNode);
             ImGui::TextDisabled("%s", node.title.empty() ? node.id().c_str() : node.title.c_str());
             ImGui::Separator();
-            if (ImGui::MenuItem("Set as start scene", nullptr, false, graph.startId() != node.id()))
+            if (ImGui::MenuItem(tr("Set as start scene"), nullptr, false, graph.startId() != node.id()))
                 graph.setStart(node.id());
-            if (ImGui::MenuItem("Delete scene..."))
+            if (ImGui::MenuItem(tr("Delete scene...")))
                 m_deleteRequest = node.id();
         }
         else if (m_ctxLink)
         {
-            ImGui::TextDisabled("Link");
+            ImGui::TextDisabled("%s", tr("Link"));
             ImGui::Separator();
-            if (ImGui::MenuItem("Delete link"))
+            if (ImGui::MenuItem(tr("Delete link")))
             {
                 disconnect(graph, *m_ctxLink);
                 m_selectedLink.reset();
@@ -659,14 +667,14 @@ namespace dnd::gui::editor
         }
         else
         {
-            ImGui::TextDisabled("Add scene here");
+            ImGui::TextDisabled("%s", tr("Add scene here"));
             ImGui::Separator();
             const EditorPosition pos{m_ctxWorld.x - kNodeWidth * 0.5f, m_ctxWorld.y - kNodeHeight * 0.5f};
-            if (ImGui::MenuItem("Story scene"))
+            if (ImGui::MenuItem(tr("Story scene")))
                 select(createNode(graph, NodeType::Story, pos).id());
-            if (ImGui::MenuItem("Fork (choice)"))
+            if (ImGui::MenuItem(tr("Fork (choice)")))
                 select(createNode(graph, NodeType::Choice, pos).id());
-            if (ImGui::MenuItem("Random table"))
+            if (ImGui::MenuItem(tr("Random table")))
                 select(createNode(graph, NodeType::Random, pos).id());
         }
         ImGui::EndPopup();
@@ -696,8 +704,11 @@ namespace dnd::gui::editor
             // Выделение могло устареть (узел удалён, сценарий загружен заново).
             if (!m_selected.empty() && !graph.contains(m_selected))
                 m_selected.clear();
-            if (m_drag != Drag::None && !graph.contains(m_dragNode))
+            if ((m_drag == Drag::MoveNode || m_drag == Drag::NewLink) && !graph.contains(m_dragNode))
+            {
                 m_drag = Drag::None;
+                m_dragNode.clear();
+            }
 
             // Отложенные команды вида (нужны размеры холста, известные только здесь).
             if (m_pendingFit)
@@ -753,7 +764,7 @@ namespace dnd::gui::editor
             drawLinkPreview(dl, graph);
             if (graph.empty())
             {
-                const char *hint = "Right-click to add the first scene";
+                const char *hint = tr("Right-click to add the first scene");
                 const ImVec2 ts = ImGui::CalcTextSize(hint);
                 dl->AddText(ImVec2(m_origin.x + (m_size.x - ts.x) * 0.5f, m_origin.y + (m_size.y - ts.y) * 0.5f),
                             IM_COL32(150, 140, 125, 255), hint);

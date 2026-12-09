@@ -43,11 +43,64 @@ namespace dnd::core
             return true;
         }
 
+        const char *languageToString(AppConfig::Language language)
+        {
+            switch (language)
+            {
+            case AppConfig::Language::English:
+                return "en";
+            case AppConfig::Language::Russian:
+                return "ru";
+            }
+            return "en";
+        }
+
+        bool languageFromString(const std::string &value, AppConfig::Language &language)
+        {
+            if (value == "en")
+                language = AppConfig::Language::English;
+            else if (value == "ru")
+                language = AppConfig::Language::Russian;
+            else
+                return false;
+            return true;
+        }
+
+        const char *uiFontToString(AppConfig::UiFont font)
+        {
+            switch (font)
+            {
+            case AppConfig::UiFont::Alegreya:
+                return "alegreya";
+            case AppConfig::UiFont::PressStart2P:
+                return "press_start_2p";
+            }
+            return "alegreya";
+        }
+
+        bool uiFontFromString(const std::string &value, AppConfig::UiFont &font)
+        {
+            if (value == "alegreya")
+                font = AppConfig::UiFont::Alegreya;
+            else if (value == "press_start_2p")
+                font = AppConfig::UiFont::PressStart2P;
+            else
+                return false;
+            return true;
+        }
+
         unsigned clampDimension(unsigned value, unsigned fallback)
         {
             if (value < 320)
                 return fallback;
             return std::min(value, 16384u);
+        }
+
+        int clampAutosaveInterval(long long value)
+        {
+            return static_cast<int>(std::clamp<long long>(value,
+                                                          AppConfig::kMinAutosaveIntervalMinutes,
+                                                          AppConfig::kMaxAutosaveIntervalMinutes));
         }
 
         bool readNonNegativeInteger(const nlohmann::json &value, long long &out)
@@ -75,7 +128,7 @@ namespace dnd::core
 
     std::filesystem::path SettingsSerializer::defaultPath()
     {
-        return utils::executableDir() / "settings.json";
+        return utils::userDataDir() / "settings.json";
     }
 
     bool SettingsSerializer::load(AppConfig &config,
@@ -125,6 +178,18 @@ namespace dnd::core
                 const nlohmann::json &interface = j["interface"];
                 if (interface.contains("uiScale") && interface["uiScale"].is_number())
                     config.uiScale = std::clamp(interface["uiScale"].get<float>(), 0.f, 4.f);
+                if (interface.contains("language") && interface["language"].is_string())
+                {
+                    AppConfig::Language language = config.language;
+                    if (languageFromString(interface["language"].get<std::string>(), language))
+                        config.language = language;
+                }
+                if (interface.contains("font") && interface["font"].is_string())
+                {
+                    AppConfig::UiFont font = config.uiFont;
+                    if (uiFontFromString(interface["font"].get<std::string>(), font))
+                        config.uiFont = font;
+                }
             }
 
             if (j.contains("paths") && j["paths"].is_object())
@@ -134,6 +199,24 @@ namespace dnd::core
                     config.campaignDir = paths["campaigns"].get<std::string>();
                 if (paths.contains("saves") && paths["saves"].is_string())
                     config.saveDir = paths["saves"].get<std::string>();
+            }
+
+            if (j.contains("autosave") && j["autosave"].is_object())
+            {
+                const nlohmann::json &autosave = j["autosave"];
+                if (autosave.contains("enabled") && autosave["enabled"].is_boolean())
+                    config.autosaveEnabled = autosave["enabled"].get<bool>();
+                long long interval = 0;
+                if (autosave.contains("intervalMinutes") &&
+                    readNonNegativeInteger(autosave["intervalMinutes"], interval) && interval > 0)
+                {
+                    config.autosaveIntervalMinutes = clampAutosaveInterval(interval);
+                }
+                else if (autosave.contains("intervalSeconds") &&
+                         readNonNegativeInteger(autosave["intervalSeconds"], interval) && interval > 0)
+                {
+                    config.autosaveIntervalMinutes = clampAutosaveInterval((interval + 59) / 60);
+                }
             }
         }
         catch (const std::exception &e)
@@ -157,10 +240,15 @@ namespace dnd::core
             {"fps", config.fps},
             {"mode", screenModeToString(config.screenMode)}};
         j["interface"] = {
-            {"uiScale", config.uiScale}};
+            {"uiScale", config.uiScale},
+            {"language", languageToString(config.language)},
+            {"font", uiFontToString(config.uiFont)}};
         j["paths"] = {
             {"campaigns", config.campaignDir},
             {"saves", config.saveDir}};
+        j["autosave"] = {
+            {"enabled", config.autosaveEnabled},
+            {"intervalMinutes", clampAutosaveInterval(config.autosaveIntervalMinutes)}};
 
         std::error_code ec;
         if (filePath.has_parent_path())

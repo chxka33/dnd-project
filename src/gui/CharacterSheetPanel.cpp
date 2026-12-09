@@ -7,6 +7,12 @@
 
 #include <algorithm>
 #include <cstdio>
+#include "core/Localization.hpp"
+
+using dnd::core::i18n::trId;
+
+using dnd::core::i18n::tr;
+using dnd::core::i18n::trAll;
 
 namespace dnd::gui
 {
@@ -27,7 +33,7 @@ namespace dnd::gui
     {
         if (roster.empty())
         {
-            ImGui::TextWrapped("The roster is empty. Use \"Add character\" above.");
+            ImGui::TextWrapped("%s", tr("The roster is empty. Use \"Add character\" above."));
             return;
         }
 
@@ -42,14 +48,14 @@ namespace dnd::gui
         if (m_mode == Mode::Play)
         {
             const RosterEntry &current = roster.at(static_cast<std::size_t>(m_selected));
-            const std::string preview = std::string("[") + toString(current.side) + "] " +
+            const std::string preview = std::string("[") + tr(toString(current.side)) + "] " +
                                         characterLabel(current.character);
-            if (ImGui::BeginCombo("Character", preview.c_str()))
+            if (ImGui::BeginCombo(tr("Character"), preview.c_str()))
             {
                 for (int i = 0; i < static_cast<int>(roster.size()); ++i)
                 {
                     const RosterEntry &e = roster.at(static_cast<std::size_t>(i));
-                    const std::string label = std::string("[") + toString(e.side) + "] " +
+                    const std::string label = std::string("[") + tr(toString(e.side)) + "] " +
                                               characterLabel(e.character);
                     ImGui::PushID(i);
                     if (ImGui::Selectable(label.c_str(), i == m_selected))
@@ -65,27 +71,27 @@ namespace dnd::gui
         const int maxHpBefore = c.maxHp();
 
         drawHeader(roster, c);
-        ImGui::SeparatorText("Abilities");
+        ImGui::SeparatorText(tr("Abilities"));
         drawAbilities(c);
-        ImGui::SeparatorText("Combat");
+        ImGui::SeparatorText(tr("Combat"));
         drawCombatStats(c);
-        ImGui::SeparatorText("Health");
+        ImGui::SeparatorText(tr("Health"));
         if (m_mode == Mode::Play)
             drawHealth(c);
         else
-            ImGui::Text("Max HP: %d  (d%d per level, CON %+d)", c.maxHp(), c.hitDieSize(),
+            ImGui::Text(tr("Max HP: %d  (d%d per level, CON %+d)"), c.maxHp(), c.hitDieSize(),
                         c.modifier(Ability::Constitution));
         if (m_mode == Mode::Play)
         {
-            ImGui::SeparatorText("Conditions");
+            ImGui::SeparatorText(tr("Conditions"));
             drawConditions(c);
         }
         if (c.isSpellcaster())
         {
-            ImGui::SeparatorText("Spellcasting");
+            ImGui::SeparatorText(tr("Spellcasting"));
             drawSpells(c);
         }
-        ImGui::SeparatorText("Inventory");
+        ImGui::SeparatorText(tr("Inventory"));
         drawInventory(c);
         drawAddItem(c);
 
@@ -108,20 +114,20 @@ namespace dnd::gui
     {
         (void)roster;
 
-        inputText("Name", c.name);
+        inputText(tr("Name"), c.name);
 
         int level = c.level();
-        if (ImGui::InputInt("Level", &level))
+        if (ImGui::InputInt(tr("Level"), &level))
             c.setLevel(level);
 
-        ImGui::Text("Class: %s   Hit die: d%d", c.classData().displayName, c.hitDieSize());
+        ImGui::Text(tr("Class: %s   Hit die: d%d"), tr(c.classData().displayName), c.hitDieSize());
 
-        if (ImGui::Button("Level up"))
+        if (ImGui::Button(tr("Level up")))
             c.levelUp();
         ImGui::SameLine();
-        if (ImGui::Button("Remove character"))
-            ImGui::OpenPopup("Remove character?");
-        if (confirmRemovePopup("Remove character?", c.name))
+        if (ImGui::Button(tr("Remove character")))
+            ImGui::OpenPopup(tr("Remove character?"));
+        if (confirmRemovePopup(tr("Remove character?"), c.name))
             m_removeRequested = true;
     }
 
@@ -132,7 +138,7 @@ namespace dnd::gui
             return;
 
         for (Ability a : kAllAbilities)
-            ImGui::TableSetupColumn(shortName(a));
+            ImGui::TableSetupColumn(tr(shortName(a)));
         ImGui::TableHeadersRow();
 
         ImGui::TableNextRow();
@@ -151,7 +157,7 @@ namespace dnd::gui
         for (std::size_t i = 0; i < kAbilityCount; ++i)
         {
             ImGui::TableSetColumnIndex(static_cast<int>(i));
-            ImGui::Text("Mod %+d", c.modifier(kAllAbilities[i]));
+            ImGui::Text(tr("Mod %+d"), c.modifier(kAllAbilities[i]));
         }
 
         ImGui::TableNextRow();
@@ -160,23 +166,23 @@ namespace dnd::gui
             ImGui::TableSetColumnIndex(static_cast<int>(i));
             const Ability a = kAllAbilities[i];
             const bool proficient = c.isProficientInSave(a);
-            ImGui::TextColored(proficient ? kGood : kMuted, "Save %+d%s", c.savingThrowBonus(a),
+            ImGui::TextColored(proficient ? kGood : kMuted, tr("Save %+d%s"), c.savingThrowBonus(a),
                                proficient ? " *" : "");
         }
         ImGui::EndTable();
-        ImGui::TextColored(kMuted, "* proficient saving throw (from class)");
+        ImGui::TextColored(kMuted, "%s", tr("* proficient saving throw (from class)"));
     }
 
     void CharacterSheetPanel::drawCombatStats(Character &c)
     {
         if (ImGui::BeginTable("combat", 6, ImGuiTableFlags_Borders | ImGuiTableFlags_SizingStretchSame))
         {
-            ImGui::TableSetupColumn("Armor Class");
-            ImGui::TableSetupColumn("Initiative");
-            ImGui::TableSetupColumn("Proficiency");
-            ImGui::TableSetupColumn("Passive Perception");
-            ImGui::TableSetupColumn("Hit die");
-            ImGui::TableSetupColumn("Carrying (lb)");
+            ImGui::TableSetupColumn(tr("Armor Class"));
+            ImGui::TableSetupColumn(tr("Initiative"));
+            ImGui::TableSetupColumn(tr("Proficiency"));
+            ImGui::TableSetupColumn(tr("Passive Perception"));
+            ImGui::TableSetupColumn(tr("Hit die"));
+            ImGui::TableSetupColumn(tr("Carrying (lb)"));
             ImGui::TableHeadersRow();
             ImGui::TableNextRow();
             ImGui::TableSetColumnIndex(0);
@@ -188,7 +194,7 @@ namespace dnd::gui
             ImGui::TableSetColumnIndex(3);
             ImGui::Text("%d", c.passivePerception());
             ImGui::TableSetColumnIndex(4);
-            ImGui::Text("%dd%d", c.level(), c.hitDieSize());
+            ImGui::Text(tr("%dd%d"), c.level(), c.hitDieSize());
             ImGui::TableSetColumnIndex(5);
             ImGui::TextColored(c.isEncumbered() ? kBad : ImGui::GetStyleColorVec4(ImGuiCol_Text),
                                "%.1f / %.0f", c.inventory().totalWeight(), c.carryCapacity());
@@ -197,16 +203,16 @@ namespace dnd::gui
 
         const Item *armor = c.inventory().equippedArmor();
         const Item *shield = c.inventory().equippedShield();
-        ImGui::TextColored(kMuted, "Armor: %s   Shield: %s", armor ? armor->name.c_str() : "none",
+        ImGui::TextColored(kMuted, tr("Armor: %s   Shield: %s"), armor ? armor->name.c_str() : "none",
                            shield ? shield->name.c_str() : "none");
 
         int bonus = c.miscArmorClassBonus();
-        if (ImGui::InputInt("Misc AC bonus", &bonus))
+        if (ImGui::InputInt(tr("Misc AC bonus"), &bonus))
             c.setMiscArmorClassBonus(std::clamp(bonus, -10, 10));
 
         // Пассивная внимательность = 10 + МДР, плюс бонус владения, если владеет Восприятием.
         bool perceptionProficient = c.isProficientInPerception();
-        if (ImGui::Checkbox("Proficient in Perception (adds proficiency bonus to Passive Perception)",
+        if (ImGui::Checkbox(tr("Proficient in Perception (adds proficiency bonus to Passive Perception)"),
                             &perceptionProficient))
             c.setPerceptionProficient(perceptionProficient);
     }
@@ -215,54 +221,54 @@ namespace dnd::gui
     {
         hpBar(c, ImVec2(-FLT_MIN, ImGui::GetFrameHeight() * 1.4f));
         if (c.isDown())
-            ImGui::TextColored(kBad, "DOWN - 0 HP");
+            ImGui::TextColored(kBad, "%s", tr("DOWN - 0 HP"));
         else
-            ImGui::Text("HP %d / %d   Temp HP %d", c.currentHp(), c.maxHp(), c.temporaryHp());
+            ImGui::Text(tr("HP %d / %d   Temp HP %d"), c.currentHp(), c.maxHp(), c.temporaryHp());
 
         int hp = c.currentHp();
-        if (ImGui::InputInt("Set current HP", &hp))
+        if (ImGui::InputInt(tr("Set current HP"), &hp))
             c.setCurrentHp(hp);
 
-        ImGui::InputInt("Amount", &m_amount);
+        ImGui::InputInt(tr("Amount"), &m_amount);
         m_amount = std::max(0, m_amount);
 
         char msg[96];
-        if (ImGui::Button("Damage"))
+        if (ImGui::Button(tr("Damage")))
         {
             const int tempBefore = c.temporaryHp();
             const int lost = c.applyDamage(m_amount);
             const int absorbed = tempBefore - c.temporaryHp();
             if (absorbed > 0)
-                std::snprintf(msg, sizeof(msg), "Took %d damage (%d absorbed by temp HP).", lost + absorbed, absorbed);
+                std::snprintf(msg, sizeof(msg), tr("Took %d damage (%d absorbed by temp HP)."), lost + absorbed, absorbed);
             else
-                std::snprintf(msg, sizeof(msg), "Took %d damage.", lost);
+                std::snprintf(msg, sizeof(msg), tr("Took %d damage."), lost);
             m_status = msg;
         }
         ImGui::SameLine();
-        if (ImGui::Button("Heal"))
+        if (ImGui::Button(tr("Heal")))
         {
-            std::snprintf(msg, sizeof(msg), "Healed %d HP.", c.heal(m_amount));
+            std::snprintf(msg, sizeof(msg), tr("Healed %d HP."), c.heal(m_amount));
             m_status = msg;
         }
         ImGui::SameLine();
-        if (ImGui::Button("Grant temp HP"))
+        if (ImGui::Button(tr("Grant temp HP")))
         {
             c.grantTemporaryHp(m_amount);
-            std::snprintf(msg, sizeof(msg), "Temp HP is now %d.", c.temporaryHp());
+            std::snprintf(msg, sizeof(msg), tr("Temp HP is now %d."), c.temporaryHp());
             m_status = msg;
         }
 
-        if (ImGui::Button("Long rest"))
+        if (ImGui::Button(tr("Long rest")))
         {
             c.longRest();
-            m_status = "Long rest: HP and spell slots restored.";
+            m_status = tr("Long rest: HP and spell slots restored.");
         }
         ImGui::SameLine();
-        if (ImGui::Button("Short rest"))
+        if (ImGui::Button(tr("Short rest")))
         {
             c.shortRest();
-            m_status = c.classData().caster == CasterType::Pact ? "Short rest: pact slots restored."
-                                                                : "Short rest.";
+            m_status = c.classData().caster == CasterType::Pact ? tr("Short rest: pact slots restored.")
+                                                                : tr("Short rest.");
         }
         if (!m_status.empty())
             ImGui::TextColored(kMuted, "%s", m_status.c_str());
@@ -271,11 +277,11 @@ namespace dnd::gui
     void CharacterSheetPanel::drawConditions(Character &c)
     {
         if (c.conditions().empty())
-            ImGui::TextColored(kMuted, "No active conditions.");
+            ImGui::TextColored(kMuted, "%s", tr("No active conditions."));
         else
             conditionBadges(c);
 
-        if (ImGui::Button("Edit conditions"))
+        if (ImGui::Button(tr("Edit conditions")))
             ImGui::OpenPopup("conditions");
         if (ImGui::BeginPopup("conditions"))
         {
@@ -284,9 +290,9 @@ namespace dnd::gui
         }
 
         // Собственное состояние (например, "Blessed"), которого нет в каталоге.
-        inputText("Custom##condition", m_customCondition);
+        inputText(trId("Custom##condition").c_str(), m_customCondition);
         ImGui::SameLine();
-        if (ImGui::Button("Add##condition"))
+        if (ImGui::Button(trId("Add##condition").c_str()))
         {
             const std::size_t first = m_customCondition.find_first_not_of(" \t");
             if (first != std::string::npos)
@@ -302,23 +308,23 @@ namespace dnd::gui
     {
         const ClassInfo &info = c.classData();
         const Ability key = info.spellcastingAbility.value_or(Ability::Intelligence);
-        ImGui::Text("Spellcasting ability: %s   Save DC: %d   Attack bonus: %+d", shortName(key),
+        ImGui::Text(tr("Spellcasting ability: %s   Save DC: %d   Attack bonus: %+d"), tr(shortName(key)),
                     c.spellSaveDc().value_or(0), c.spellAttackBonus().value_or(0));
 
         SpellSlots &slots = c.spellSlots();
         if (!slots.hasAny())
         {
-            ImGui::TextColored(kMuted, "No spell slots at this level.");
+            ImGui::TextColored(kMuted, "%s", tr("No spell slots at this level."));
             return;
         }
         if (info.caster == CasterType::Pact)
-            ImGui::TextColored(kMuted, "Pact magic: slots return on a short rest.");
+            ImGui::TextColored(kMuted, "%s", tr("Pact magic: slots return on a short rest."));
 
         const bool play = m_mode == Mode::Play;
         if (!ImGui::BeginTable("slots", play ? 3 : 2, ImGuiTableFlags_Borders | ImGuiTableFlags_SizingStretchProp))
             return;
-        ImGui::TableSetupColumn("Spell level");
-        ImGui::TableSetupColumn(play ? "Slots" : "Slots (max)");
+        ImGui::TableSetupColumn(tr("Spell level"));
+        ImGui::TableSetupColumn(play ? tr("Slots") : tr("Slots (max)"));
         if (play)
             ImGui::TableSetupColumn("");
         ImGui::TableHeadersRow();
@@ -329,7 +335,7 @@ namespace dnd::gui
             ImGui::PushID(level);
             ImGui::TableNextRow();
             ImGui::TableSetColumnIndex(0);
-            ImGui::Text("Level %d", level);
+            ImGui::Text(tr("Level %d"), level);
             ImGui::TableSetColumnIndex(1);
             if (!play)
             {
@@ -340,12 +346,12 @@ namespace dnd::gui
             ImGui::Text("%d / %d", slots.current(level), slots.max(level));
             ImGui::TableSetColumnIndex(2);
             ImGui::BeginDisabled(!slots.hasSlot(level));
-            if (ImGui::SmallButton("Use"))
+            if (ImGui::SmallButton(tr("Use")))
                 slots.use(level);
             ImGui::EndDisabled();
             ImGui::SameLine();
             ImGui::BeginDisabled(slots.current(level) >= slots.max(level));
-            if (ImGui::SmallButton("Restore"))
+            if (ImGui::SmallButton(tr("Restore")))
                 slots.restore(level);
             ImGui::EndDisabled();
             ImGui::PopID();
@@ -359,12 +365,12 @@ namespace dnd::gui
 
         int gold = inv.gold();
         ImGui::SetNextItemWidth(ImGui::GetFontSize() * 10.f);
-        if (ImGui::InputInt("Gold (gp)", &gold, 1, 10))
+        if (ImGui::InputInt(tr("Gold (gp)"), &gold, 1, 10))
             inv.setGold(gold);
 
         if (inv.empty())
         {
-            ImGui::TextColored(kMuted, "Inventory is empty.");
+            ImGui::TextColored(kMuted, "%s", tr("Inventory is empty."));
             return;
         }
 
@@ -384,12 +390,12 @@ namespace dnd::gui
                               ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg |
                                   ImGuiTableFlags_SizingStretchProp))
         {
-            ImGui::TableSetupColumn("Item", ImGuiTableColumnFlags_WidthStretch, 2.f);
-            ImGui::TableSetupColumn("Type");
-            ImGui::TableSetupColumn("Qty");
-            ImGui::TableSetupColumn("Weight");
-            ImGui::TableSetupColumn("Details", ImGuiTableColumnFlags_WidthStretch, 3.f);
-            ImGui::TableSetupColumn("Actions", ImGuiTableColumnFlags_WidthStretch, 3.f);
+            ImGui::TableSetupColumn(tr("Item"), ImGuiTableColumnFlags_WidthStretch, 2.f);
+            ImGui::TableSetupColumn(tr("Type"));
+            ImGui::TableSetupColumn(tr("Qty"));
+            ImGui::TableSetupColumn(tr("Weight"));
+            ImGui::TableSetupColumn(tr("Details"), ImGuiTableColumnFlags_WidthStretch, 3.f);
+            ImGui::TableSetupColumn(tr("Actions"), ImGuiTableColumnFlags_WidthStretch, 3.f);
             ImGui::TableHeadersRow();
 
             for (std::size_t i = 0; i < inv.size(); ++i)
@@ -400,11 +406,11 @@ namespace dnd::gui
 
                 ImGui::TableSetColumnIndex(0);
                 if (item.equipped)
-                    ImGui::TextColored(kGood, "%s (equipped)", item.name.c_str());
+                    ImGui::TextColored(kGood, tr("%s (equipped)"), item.name.c_str());
                 else
                     ImGui::TextUnformatted(item.name.c_str());
                 ImGui::TableSetColumnIndex(1);
-                ImGui::TextUnformatted(kItemTypeNames[static_cast<int>(item.type)]);
+                ImGui::TextUnformatted(tr(kItemTypeNames[static_cast<int>(item.type)]));
                 ImGui::TableSetColumnIndex(2);
                 ImGui::Text("%d", item.quantity);
                 ImGui::TableSetColumnIndex(3);
@@ -415,7 +421,7 @@ namespace dnd::gui
                 ImGui::TableSetColumnIndex(5);
                 if (item.isEquippable())
                 {
-                    if (ImGui::SmallButton(item.equipped ? "Unequip" : "Equip"))
+                    if (ImGui::SmallButton(item.equipped ? tr("Unequip") : tr("Equip")))
                     {
                         action = item.equipped ? Action::Unequip : Action::Equip;
                         actionIndex = i;
@@ -424,14 +430,14 @@ namespace dnd::gui
                 }
                 if (m_mode == Mode::Play && item.type == ItemType::Consumable)
                 {
-                    if (ImGui::SmallButton("Use"))
+                    if (ImGui::SmallButton(tr("Use")))
                     {
                         action = Action::Use;
                         actionIndex = i;
                     }
                     ImGui::SameLine();
                 }
-                if (ImGui::SmallButton("Drop 1"))
+                if (ImGui::SmallButton(tr("Drop 1")))
                 {
                     action = Action::DropOne;
                     actionIndex = i;
@@ -439,7 +445,7 @@ namespace dnd::gui
                 if (item.quantity > 1)
                 {
                     ImGui::SameLine();
-                    if (ImGui::SmallButton("Drop all"))
+                    if (ImGui::SmallButton(tr("Drop all")))
                     {
                         action = Action::DropAll;
                         actionIndex = i;
@@ -464,13 +470,13 @@ namespace dnd::gui
 
     void CharacterSheetPanel::drawAddItem(Character &c)
     {
-        if (!ImGui::CollapsingHeader("Add item"))
+        if (!ImGui::CollapsingHeader(tr("Add item")))
             return;
 
         // --- Из каталога ---
         const std::vector<Item> &presets = itemPresets();
         m_presetIndex = std::clamp(m_presetIndex, 0, static_cast<int>(presets.size()) - 1);
-        if (ImGui::BeginCombo("Catalog", presets[static_cast<std::size_t>(m_presetIndex)].name.c_str()))
+        if (ImGui::BeginCombo(tr("Catalog"), presets[static_cast<std::size_t>(m_presetIndex)].name.c_str()))
         {
             for (int i = 0; i < static_cast<int>(presets.size()); ++i)
             {
@@ -481,9 +487,9 @@ namespace dnd::gui
             }
             ImGui::EndCombo();
         }
-        ImGui::InputInt("Quantity##preset", &m_presetQuantity);
+        ImGui::InputInt(trId("Quantity##preset").c_str(), &m_presetQuantity);
         m_presetQuantity = std::clamp(m_presetQuantity, 1, 999);
-        if (ImGui::Button("Add from catalog"))
+        if (ImGui::Button(tr("Add from catalog")))
         {
             Item item = presets[static_cast<std::size_t>(m_presetIndex)];
             item.quantity = m_presetQuantity;
@@ -491,44 +497,44 @@ namespace dnd::gui
         }
 
         // --- Свой предмет ---
-        ImGui::SeparatorText("Custom item");
-        inputText("Name##custom", m_customName);
-        ImGui::Combo("Type##custom", &m_customType, kItemTypeNames, 5);
-        ImGui::InputInt("Quantity##custom", &m_customQuantity);
+        ImGui::SeparatorText(tr("Custom item"));
+        inputText(trId("Name##custom").c_str(), m_customName);
+        ImGui::Combo(trId("Type##custom").c_str(), &m_customType, trAll(kItemTypeNames).data(), 5);
+        ImGui::InputInt(trId("Quantity##custom").c_str(), &m_customQuantity);
         m_customQuantity = std::clamp(m_customQuantity, 1, 999);
-        ImGui::InputFloat("Weight (lb, each)", &m_customWeight, 0.f, 0.f, "%.1f");
+        ImGui::InputFloat(tr("Weight (lb, each)"), &m_customWeight, 0.f, 0.f, "%.1f");
         m_customWeight = std::max(0.f, m_customWeight);
 
         const ItemType type = static_cast<ItemType>(m_customType);
         switch (type)
         {
         case ItemType::Weapon:
-            inputText("Damage", m_customDamage);
-            inputText("Damage type", m_customDamageType);
-            ImGui::Checkbox("Finesse", &m_customFinesse);
+            inputText(tr("Damage"), m_customDamage);
+            inputText(tr("Damage type"), m_customDamageType);
+            ImGui::Checkbox(tr("Finesse"), &m_customFinesse);
             ImGui::SameLine();
-            ImGui::Checkbox("Ranged", &m_customRanged);
+            ImGui::Checkbox(tr("Ranged"), &m_customRanged);
             break;
         case ItemType::Armor:
-            ImGui::Combo("Armor category", &m_customArmorCategory, kArmorCategoryNames, 3);
-            ImGui::InputInt("Base AC", &m_customBaseAc);
+            ImGui::Combo(tr("Armor category"), &m_customArmorCategory, trAll(kArmorCategoryNames).data(), 3);
+            ImGui::InputInt(tr("Base AC"), &m_customBaseAc);
             m_customBaseAc = std::clamp(m_customBaseAc, 0, 30);
-            ImGui::InputInt("Strength requirement", &m_customStrReq);
+            ImGui::InputInt(tr("Strength requirement"), &m_customStrReq);
             m_customStrReq = std::clamp(m_customStrReq, 0, 30);
-            ImGui::Checkbox("Stealth disadvantage", &m_customStealth);
+            ImGui::Checkbox(tr("Stealth disadvantage"), &m_customStealth);
             break;
         case ItemType::Shield:
-            ImGui::InputInt("AC bonus", &m_customShieldBonus);
+            ImGui::InputInt(tr("AC bonus"), &m_customShieldBonus);
             m_customShieldBonus = std::clamp(m_customShieldBonus, 0, 10);
             break;
         case ItemType::Consumable:
         case ItemType::Misc:
-            inputText("Description", m_customDescription);
+            inputText(tr("Description"), m_customDescription);
             break;
         }
 
         ImGui::BeginDisabled(m_customName.empty());
-        if (ImGui::Button("Add custom item"))
+        if (ImGui::Button(tr("Add custom item")))
         {
             Item item;
             item.name = m_customName;

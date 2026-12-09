@@ -1,9 +1,12 @@
 #include "core/OptionsState.hpp"
 
 #include "core/Application.hpp"
+#include "core/Icons.hpp"
+#include "core/Localization.hpp"
 #include "core/SettingsSerializer.hpp"
+#include "core/Theme.hpp"
 #include "core/UiScale.hpp"
-#include "utils/ExecutablePath.hpp"
+#include "gui/Widgets.hpp"
 
 #include <SFML/Graphics/RenderWindow.hpp>
 #include <SFML/Window/Keyboard.hpp>
@@ -12,7 +15,6 @@
 #include <imgui.h>
 
 #include <algorithm>
-#include <cstdio>
 #include <filesystem>
 #include <utility>
 
@@ -21,12 +23,11 @@ namespace dnd::core
 
     namespace
     {
+        using i18n::tr;
 
         // Экран настроек делаем заметно крупнее остальных экранов:
         // так поля и подписи легче читать и на них проще попадать мышью.
         constexpr float kOptionsScaleBoost = 1.35f;
-
-        const char *kScreenModeNames[] = {"Windowed", "Fullscreen", "Borderless"};
 
         struct ResolutionPreset
         {
@@ -70,16 +71,6 @@ namespace dnd::core
             }
         }
 
-        std::string fallbackCampaignDir()
-        {
-            return (utils::executableDir() / "campaigns").string();
-        }
-
-        std::string fallbackSaveDir()
-        {
-            return utils::executableDir().string();
-        }
-
     } // namespace
 
     void OptionsState::onEnter()
@@ -96,8 +87,12 @@ namespace dnd::core
                         ? automaticUiScale(context().window.getSize())
                         : std::clamp(config.uiScale, kUiMinScale, kUiMaxScale);
 
-        m_campaignDir = config.campaignDir.empty() ? fallbackCampaignDir() : config.campaignDir;
-        m_saveDir = config.saveDir.empty() ? fallbackSaveDir() : config.saveDir;
+        m_autosaveEnabled = config.autosaveEnabled;
+        m_autosaveIntervalMinutes = std::clamp(config.autosaveIntervalMinutes,
+                                               AppConfig::kMinAutosaveIntervalMinutes,
+                                               AppConfig::kMaxAutosaveIntervalMinutes);
+
+        m_russian = config.language == AppConfig::Language::Russian;
 
         m_status.clear();
         m_statusIsError = false;
@@ -106,6 +101,12 @@ namespace dnd::core
 
     void OptionsState::onExit()
     {
+        m_autosaveIntervalMinutes = std::clamp(m_autosaveIntervalMinutes,
+                                               AppConfig::kMinAutosaveIntervalMinutes,
+                                               AppConfig::kMaxAutosaveIntervalMinutes);
+        context().config.autosaveEnabled = m_autosaveEnabled;
+        context().config.autosaveIntervalMinutes = m_autosaveIntervalMinutes;
+
         // Настройки пишутся на диск только при выходе из этого экрана,
         // а не после каждого изменения ползунка или переключателя.
         saveSettings();
@@ -142,11 +143,12 @@ namespace dnd::core
         ImGui::SetNextWindowPos(ImVec2(0.f, 0.f), ImGuiCond_Always);
         ImGui::SetNextWindowSize(ImVec2(static_cast<float>(windowSize.x), static_cast<float>(windowSize.y)),
                                  ImGuiCond_Always);
-        ImGui::Begin("Options", nullptr,
+        ImGui::Begin("Options##options_screen", nullptr,
                      ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoCollapse |
                          ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoTitleBar);
 
-        if (ImGui::Button("< Back"))
+        auto &res = context().resources;
+        if (gui::texturedButton(res, "options_back", tr("< Back"), ImVec2(160.f, 0.f), icons::kArrowLeft))
             closeOptions();
 
         ImGui::Separator();
@@ -154,10 +156,11 @@ namespace dnd::core
         ImGui::BeginChild("options_content", ImVec2(0.f, 0.f), false);
         drawDisplaySection();
         drawInterfaceSection();
-        drawDirectoriesSection();
+        drawLanguageSection();
+        drawAutosaveSection();
 
         ImGui::Separator();
-        if (ImGui::Button("Restore defaults"))
+        if (gui::texturedButton(res, "options_restore_defaults", tr("Restore defaults"), ImVec2(220.f, 0.f), icons::kWarning))
             restoreDefaults();
 
         if (!m_status.empty())
@@ -174,20 +177,21 @@ namespace dnd::core
 
     void OptionsState::drawDisplaySection()
     {
-        ImGui::SeparatorText("Display");
+        ImGui::SeparatorText(tr("Display"));
 
+        const char *screenModeNamesLocalized[] = {tr("Windowed"), tr("Fullscreen"), tr("Borderless")};
         ImGui::SetNextItemWidth(ImGui::GetFontSize() * 14.f);
-        ImGui::Combo("Window mode", &m_screenMode, kScreenModeNames,
-                     static_cast<int>(sizeof(kScreenModeNames) / sizeof(kScreenModeNames[0])));
+        ImGui::Combo(tr("Window mode"), &m_screenMode, screenModeNamesLocalized,
+                     static_cast<int>(sizeof(screenModeNamesLocalized) / sizeof(screenModeNamesLocalized[0])));
 
         const bool windowed = m_screenMode == static_cast<int>(AppConfig::ScreenMode::Windowed);
         if (windowed)
         {
             const int preset = matchingResolutionPreset(m_width, m_height);
-            const char *preview = preset >= 0 ? kResolutionPresets[preset].label : "Custom";
+            const char *preview = preset >= 0 ? kResolutionPresets[preset].label : tr("Custom");
 
             ImGui::SetNextItemWidth(ImGui::GetFontSize() * 14.f);
-            if (ImGui::BeginCombo("Resolution preset", preview))
+            if (ImGui::BeginCombo(tr("Resolution preset"), preview))
             {
                 for (int i = 0; i < kResolutionPresetCount; ++i)
                 {
@@ -204,24 +208,28 @@ namespace dnd::core
             }
 
             ImGui::SetNextItemWidth(ImGui::GetFontSize() * 6.f);
-            if (ImGui::InputInt("Width", &m_width))
+            if (ImGui::InputInt(tr("Width"), &m_width))
                 m_width = std::clamp(m_width, 640, 7680);
             ImGui::SetNextItemWidth(ImGui::GetFontSize() * 6.f);
-            if (ImGui::InputInt("Height", &m_height))
+            if (ImGui::InputInt(tr("Height"), &m_height))
                 m_height = std::clamp(m_height, 480, 4320);
         }
         else
         {
             const sf::VideoMode desktop = sf::VideoMode::getDesktopMode();
-            ImGui::TextDisabled("Resolution: desktop (%u x %u) in this mode.", desktop.width, desktop.height);
+            ImGui::TextDisabled("%s", (std::string(tr("Resolution: desktop")) + " (" +
+                                       std::to_string(desktop.width) + " x " +
+                                       std::to_string(desktop.height) + ").")
+                                          .c_str());
         }
 
-        ImGui::TextDisabled("Window mode and resolution are applied when you press the button below.");
-        if (ImGui::Button("Apply display settings"))
+        ImGui::TextDisabled("%s", tr("Window mode and resolution are applied when you press the button below."));
+        if (gui::texturedButton(context().resources, "options_apply_display", tr("Apply display settings"),
+                                ImVec2(280.f, 0.f), icons::kCheck))
         {
             if (m_width < 640 || m_height < 480)
             {
-                setStatus("Resolution is too small: minimum is 640 x 480.", true);
+                setStatus(tr("Resolution is too small: minimum is 640 x 480."), true);
             }
             else
             {
@@ -236,8 +244,8 @@ namespace dnd::core
 
                 if (changed)
                     context().windowRecreateRequested = true;
-                setStatus(changed ? "Display settings applied."
-                                  : "Display settings are up to date.",
+                setStatus(changed ? tr("Display settings applied.")
+                                  : tr("Display settings are up to date."),
                           false);
             }
         }
@@ -245,14 +253,14 @@ namespace dnd::core
 
     void OptionsState::drawInterfaceSection()
     {
-        ImGui::SeparatorText("Interface");
+        ImGui::SeparatorText(tr("Interface"));
 
         const sf::Vector2u windowSize = context().window.getSize();
         if (m_autoUiScale)
             m_uiScale = automaticUiScale(windowSize);
 
         bool autoScale = m_autoUiScale;
-        if (ImGui::Checkbox("Automatic UI scale (adapt to window size)", &autoScale))
+        if (ImGui::Checkbox(tr("Automatic UI scale (adapt to window size)"), &autoScale))
         {
             m_autoUiScale = autoScale;
             if (m_autoUiScale)
@@ -274,35 +282,91 @@ namespace dnd::core
         {
             ImGui::SetNextItemWidth(ImGui::GetFontSize() * 14.f);
             float scale = m_uiScale;
-            if (ImGui::SliderFloat("UI scale", &scale, kUiMinScale, kUiMaxScale, "%.2fx"))
+            if (ImGui::SliderFloat(tr("UI scale"), &scale, kUiMinScale, kUiMaxScale, "%.2fx"))
             {
                 m_uiScale = std::clamp(scale, kUiMinScale, kUiMaxScale);
                 context().config.uiScale = m_uiScale;
                 applyScale();
             }
-            ImGui::TextDisabled("Manual scale overrides the automatic fit for all screens.");
+            ImGui::TextDisabled("%s", tr("Manual scale overrides the automatic fit for all screens."));
         }
     }
 
-    void OptionsState::drawDirectoriesSection()
+    void OptionsState::drawLanguageSection()
     {
-        ImGui::SeparatorText("Folders");
-        ImGui::TextWrapped("Placeholder: file dialogs currently use the folder next to the executable. "
-                           "Custom data directories will be connected later.");
+        ImGui::SeparatorText(tr("Language"));
 
-        char campaigns[512];
-        char saves[512];
-        std::snprintf(campaigns, sizeof(campaigns), "%s", m_campaignDir.c_str());
-        std::snprintf(saves, sizeof(saves), "%s", m_saveDir.c_str());
+        ImGui::TextUnformatted(m_russian ? tr("Russian") : tr("English"));
+        ImGui::SameLine();
+        if (gui::imageToggle(context().resources, "options_language_toggle", m_russian))
+        {
+            AppConfig::Language newLanguage =
+                m_russian ? AppConfig::Language::Russian : AppConfig::Language::English;
+            context().config.language = newLanguage;
+            i18n::setLanguage(newLanguage);
+        }
+        ImGui::TextDisabled("%s", tr("Interface language. Takes effect immediately."));
 
-        ImGui::BeginDisabled();
-        ImGui::TextUnformatted("Campaigns folder");
-        ImGui::SetNextItemWidth(-FLT_MIN);
-        ImGui::InputText("##campaigns_dir", campaigns, sizeof(campaigns), ImGuiInputTextFlags_ReadOnly);
-        ImGui::TextUnformatted("Saves folder");
-        ImGui::SetNextItemWidth(-FLT_MIN);
-        ImGui::InputText("##saves_dir", saves, sizeof(saves), ImGuiInputTextFlags_ReadOnly);
-        ImGui::EndDisabled();
+        // Выбор шрифта интерфейса: оба шрифта содержат кириллицу и латиницу.
+        static const char *const kFontNames[] = {"Alegreya", "Press Start 2P"};
+        int fontIndex = static_cast<int>(context().config.uiFont);
+        ImGui::SetNextItemWidth(ImGui::GetFontSize() * 14.f);
+        if (ImGui::Combo(tr("Font"), &fontIndex, kFontNames, 2))
+        {
+            context().config.uiFont = static_cast<AppConfig::UiFont>(fontIndex);
+            theme::setActiveFont(context().config.uiFont);
+        }
+        ImGui::TextDisabled("%s", tr("Interface font. Takes effect immediately."));
+    }
+
+    void OptionsState::drawAutosaveSection()
+    {
+        ImGui::SeparatorText(tr("Autosave"));
+
+        ImGui::TextUnformatted(tr("Enable autosave"));
+        ImGui::SameLine();
+        if (gui::imageToggle(context().resources, "options_autosave_toggle", m_autosaveEnabled))
+            context().config.autosaveEnabled = m_autosaveEnabled;
+
+        if (m_autosaveEnabled)
+        {
+            ImGui::SetNextItemWidth(ImGui::GetFontSize() * 10.f);
+            if (ImGui::InputInt(tr("Interval (minutes)"), &m_autosaveIntervalMinutes, 1, 5))
+            {
+                m_autosaveIntervalMinutes = std::clamp(m_autosaveIntervalMinutes,
+                                                       0,
+                                                       AppConfig::kMaxAutosaveIntervalMinutes);
+                if (m_autosaveIntervalMinutes >= AppConfig::kMinAutosaveIntervalMinutes)
+                    context().config.autosaveIntervalMinutes = m_autosaveIntervalMinutes;
+            }
+            if (ImGui::IsItemDeactivatedAfterEdit())
+            {
+                m_autosaveIntervalMinutes = std::clamp(m_autosaveIntervalMinutes,
+                                                       AppConfig::kMinAutosaveIntervalMinutes,
+                                                       AppConfig::kMaxAutosaveIntervalMinutes);
+                context().config.autosaveIntervalMinutes = m_autosaveIntervalMinutes;
+            }
+
+            const int shown = std::clamp(m_autosaveIntervalMinutes,
+                                         AppConfig::kMinAutosaveIntervalMinutes,
+                                         AppConfig::kMaxAutosaveIntervalMinutes);
+            const int hours = shown / 60;
+            const int mins = shown % 60;
+            if (hours > 0 && mins > 0)
+                ImGui::TextDisabled("Saves open changes every %d h %d min (min %d min).",
+                                    hours, mins, AppConfig::kMinAutosaveIntervalMinutes);
+            else if (hours > 0)
+                ImGui::TextDisabled("Saves open changes every %d h (min %d min).",
+                                    hours, AppConfig::kMinAutosaveIntervalMinutes);
+            else
+                ImGui::TextDisabled("Saves open changes every %d min (min %d min).",
+                                    mins, AppConfig::kMinAutosaveIntervalMinutes);
+            ImGui::TextDisabled("%s", tr("Updates the active file, or autosave_* in the saves folder if not saved yet."));
+        }
+        else
+        {
+            ImGui::TextDisabled("%s", tr("Disabled. Turn on to automatically save scenarios, parties, and sessions."));
+        }
     }
 
     void OptionsState::saveSettings()
@@ -310,9 +374,9 @@ namespace dnd::core
         std::string error;
         const std::filesystem::path path = SettingsSerializer::defaultPath();
         if (SettingsSerializer::save(context().config, path, &error))
-            setStatus("Saved: " + path.string(), false);
+            setStatus(std::string(tr("Saved")) + ": " + path.string(), false);
         else
-            setStatus("Save failed: " + error, true);
+            setStatus(std::string(tr("Save failed")) + ": " + error, true);
     }
 
     void OptionsState::restoreDefaults()
@@ -325,16 +389,25 @@ namespace dnd::core
         m_autoUiScale = true;
         m_uiScale = automaticUiScale(context().window.getSize());
 
-        m_campaignDir = fallbackCampaignDir();
-        m_saveDir = fallbackSaveDir();
+        m_autosaveEnabled = defaults.autosaveEnabled;
+        m_autosaveIntervalMinutes = defaults.autosaveIntervalMinutes;
 
         AppConfig &config = context().config;
         config.uiScale = 0.f;
+        config.autosaveEnabled = defaults.autosaveEnabled;
+        config.autosaveIntervalMinutes = defaults.autosaveIntervalMinutes;
         config.campaignDir.clear();
         config.saveDir.clear();
         applyScale();
 
-        setStatus("Defaults restored", false);
+        config.uiFont = defaults.uiFont;
+        theme::setActiveFont(config.uiFont);
+
+        m_russian = false;
+        context().config.language = AppConfig::Language::English;
+        i18n::setLanguage(AppConfig::Language::English);
+
+        setStatus(tr("Defaults restored"), false);
     }
 
     void OptionsState::closeOptions()

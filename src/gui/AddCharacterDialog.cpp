@@ -1,5 +1,6 @@
 #include "gui/AddCharacterDialog.hpp"
 
+#include "core/Localization.hpp"
 #include "gui/Widgets.hpp"
 
 #include <imgui.h>
@@ -10,6 +11,7 @@ namespace dnd::gui
 {
 
     using namespace entities;
+    using core::i18n::tr;
 
     void AddCharacterDialog::reset()
     {
@@ -33,15 +35,15 @@ namespace dnd::gui
         ImGui::SetNextWindowPos(center, ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
         if (ImGui::BeginPopupModal(kPopupId, nullptr, ImGuiWindowFlags_AlwaysAutoResize))
         {
-            inputText("Name", m_name);
+            inputText(tr("Name"), m_name);
 
             const CharacterClass current = kAllClasses[static_cast<std::size_t>(m_classIndex)];
-            if (ImGui::BeginCombo("Class", classInfo(current).displayName))
+            if (ImGui::BeginCombo(tr("Class"), tr(classInfo(current).displayName)))
             {
                 for (std::size_t i = 0; i < kAllClasses.size(); ++i)
                 {
                     const bool selected = static_cast<int>(i) == m_classIndex;
-                    if (ImGui::Selectable(classInfo(kAllClasses[i]).displayName, selected))
+                    if (ImGui::Selectable(tr(classInfo(kAllClasses[i]).displayName), selected))
                         m_classIndex = static_cast<int>(i);
                     if (selected)
                         ImGui::SetItemDefaultFocus();
@@ -49,22 +51,20 @@ namespace dnd::gui
                 ImGui::EndCombo();
             }
 
-            ImGui::InputInt("Level", &m_level);
+            ImGui::InputInt(tr("Level"), &m_level);
             m_level = std::clamp(m_level, Character::kMinLevel, Character::kMaxLevel);
 
-            ImGui::SeparatorText("Ability scores");
+            ImGui::SeparatorText(tr("Ability scores"));
             for (std::size_t i = 0; i < kAbilityCount; ++i)
             {
                 ImGui::PushID(static_cast<int>(i));
-                ImGui::InputInt(fullName(kAllAbilities[i]), &m_scores[i]);
+                ImGui::InputInt(tr(fullName(kAllAbilities[i])), &m_scores[i]);
                 m_scores[i] = std::clamp(m_scores[i], AbilityScores::kMinScore, AbilityScores::kMaxScore);
                 ImGui::PopID();
             }
-            if (ImGui::Button("Standard array (15 14 13 12 10 8)"))
-                m_scores = {15, 14, 13, 12, 10, 8};
 
             ImGui::Separator();
-            if (ImGui::Button("Add"))
+            if (ImGui::Button(tr("Add")))
             {
                 const std::string name = m_name.empty() ? "Unnamed" : m_name;
                 const AbilityScores scores(m_scores[0], m_scores[1], m_scores[2],
@@ -75,7 +75,7 @@ namespace dnd::gui
                 ImGui::CloseCurrentPopup();
             }
             ImGui::SameLine();
-            if (ImGui::Button("Cancel"))
+            if (ImGui::Button(tr("Cancel")))
                 ImGui::CloseCurrentPopup();
             ImGui::EndPopup();
         }

@@ -1,4 +1,14 @@
 cmake_minimum_required(VERSION 3.16)
+
+# Должно быть задано до project(): иначе SFML подставит своё значение (13.0) для всего проекта.
+if(NOT CMAKE_OSX_DEPLOYMENT_TARGET)
+    set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "Minimum macOS version")
+endif()
+option(DND_MACOS_UNIVERSAL "Build a universal (arm64 + x86_64) macOS binary" OFF)
+if(DND_MACOS_UNIVERSAL)
+    set(CMAKE_OSX_ARCHITECTURES "arm64;x86_64" CACHE STRING "macOS architectures" FORCE)
+endif()
+
 project(dnd_project VERSION 0.1.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
@@ -57,6 +67,39 @@ set(IMGUI_DIR ${imgui_SOURCE_DIR})
 
 FetchContent_MakeAvailable(imgui-sfml)
 
+# Системные окна открытия / сохранения файлов (Finder, Проводник Windows, GTK/Portal/zenity/kdialog на Linux).
+option(DND_ENABLE_NFD "Use nativefiledialog-extended for system file dialogs" ON)
+set(DND_USE_NFD ${DND_ENABLE_NFD})
+if(DND_USE_NFD AND UNIX AND NOT APPLE)
+    find_package(PkgConfig QUIET)
+    if(PkgConfig_FOUND)
+        pkg_check_modules(DND_GTK3 QUIET gtk+-3.0)
+        if(NOT DND_GTK3_FOUND)
+            pkg_check_modules(DND_DBUS QUIET dbus-1)
+            if(DND_DBUS_FOUND)
+                set(NFD_PORTAL ON CACHE BOOL "" FORCE)
+            else()
+                set(DND_USE_NFD OFF)
+            endif()
+        endif()
+    else()
+        set(DND_USE_NFD OFF)
+    endif()
+    if(NOT DND_USE_NFD)
+        message(STATUS "nfd disabled on Linux (gtk+-3.0 / dbus-1 dev packages not found); using zenity/kdialog fallback")
+    endif()
+endif()
+
+if(DND_USE_NFD)
+    set(NFD_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+    set(NFD_INSTALL OFF CACHE BOOL "" FORCE)
+    FetchContent_Declare(nfd
+        GIT_REPOSITORY https://github.com/btzy/nativefiledialog-extended.git
+        GIT_TAG        v1.2.1
+        GIT_SHALLOW    TRUE)
+    FetchContent_MakeAvailable(nfd)
+endif()
+
 file(GLOB_RECURSE DND_SOURCES CONFIGURE_DEPENDS
     ${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp)
 list(REMOVE_ITEM DND_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/src/main.cpp)
@@ -71,13 +114,52 @@ target_link_libraries(dnd_core PUBLIC
     ImGui-SFML::ImGui-SFML
     nlohmann_json::nlohmann_json)
 
+if(DND_USE_NFD AND TARGET nfd::nfd)
+    target_link_libraries(dnd_core PUBLIC nfd::nfd)
+    target_compile_definitions(dnd_core PRIVATE DND_HAS_NFD=1)
+elseif(DND_USE_NFD AND TARGET nfd)
+    target_link_libraries(dnd_core PUBLIC nfd)
+    target_compile_definitions(dnd_core PRIVATE DND_HAS_NFD=1)
+else()
+    target_compile_definitions(dnd_core PRIVATE DND_HAS_NFD=0)
+endif()
+
+if(WIN32)
+    target_link_libraries(dnd_core PUBLIC shell32)
+elseif(UNIX AND NOT APPLE)
+    find_package(Threads REQUIRED)
+    target_link_libraries(dnd_core PUBLIC Threads::Threads)
+endif()
+
 if(MSVC)
-    target_compile_options(dnd_core PUBLIC /W4 /permissive-)
+    target_compile_options(dnd_core PUBLIC /W4 /permissive- /utf-8)
 else()
     target_compile_options(dnd_core PUBLIC -Wall -Wextra -Wpedantic)
 endif()
 
-add_executable(dnd_project src/main.cpp)
+if(WIN32)
+    target_compile_definitions(dnd_core PUBLIC NOMINMAX WIN32_LEAN_AND_MEAN)
+endif()
+
+if(APPLE)
+    add_executable(dnd_project MACOSX_BUNDLE src/main.cpp)
+    set_target_properties(dnd_project PROPERTIES
+        MACOSX_BUNDLE_BUNDLE_NAME "dnd_project"
+        MACOSX_BUNDLE_GUI_IDENTIFIER "com.dndproject.dnd_project"
+        MACOSX_BUNDLE_SHORT_VERSION_STRING "${PROJECT_VERSION}"
+        MACOSX_BUNDLE_BUNDLE_VERSION "${PROJECT_VERSION}"
+        BUILD_RPATH "@executable_path"
+        INSTALL_RPATH "@executable_path"
+        BUILD_WITH_INSTALL_RPATH TRUE)
+else()
+    add_executable(dnd_project src/main.cpp)
+endif()
+
+if(UNIX AND NOT APPLE)
+    # Статическая линковка C++-рантайма повышает переносимость Linux-артефакта между дистрибутивами.
+    target_link_options(dnd_project PRIVATE -static-libstdc++ -static-libgcc)
+endif()
+
 target_link_libraries(dnd_project PRIVATE
     dnd_core
     sfml-graphics
@@ -85,10 +167,59 @@ target_link_libraries(dnd_project PRIVATE
     sfml-system
     ImGui-SFML::ImGui-SFML)
 
+if(APPLE)
+    set(DND_ASSETS_DEST "$<TARGET_BUNDLE_CONTENT_DIR:dnd_project>/Resources/assets")
+else()
+    set(DND_ASSETS_DEST "$<TARGET_FILE_DIR:dnd_project>/assets")
+endif()
+
 add_custom_command(TARGET dnd_project POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E remove_directory "${DND_ASSETS_DEST}"
     COMMAND ${CMAKE_COMMAND} -E copy_directory
             ${CMAKE_CURRENT_SOURCE_DIR}/assets
-            $<TARGET_FILE_DIR:dnd_project>/assets)
+            "${DND_ASSETS_DEST}")
+
+if(APPLE)
+    find_program(DND_CODESIGN codesign)
+
+    # SFML 2.6.x на macOS по умолчанию линкует динамический freetype.framework
+    # с install_name = @rpath/../Frameworks/freetype.framework/Versions/A/freetype.
+    # Копируем его внутрь .app-бандла, чтобы артефакт запускался на любом Mac.
+    set(DND_FREETYPE_FRAMEWORK "${SFML_SOURCE_DIR}/extlibs/libs-osx/Frameworks/freetype.framework")
+    if(EXISTS "${DND_FREETYPE_FRAMEWORK}" AND NOT SFML_USE_SYSTEM_DEPS)
+        add_custom_command(TARGET dnd_project POST_BUILD
+            COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_BUNDLE_CONTENT_DIR:dnd_project>/Frameworks"
+            COMMAND ${CMAKE_COMMAND} -E remove_directory "$<TARGET_BUNDLE_CONTENT_DIR:dnd_project>/Frameworks/freetype.framework"
+            COMMAND ditto "${DND_FREETYPE_FRAMEWORK}" "$<TARGET_BUNDLE_CONTENT_DIR:dnd_project>/Frameworks/freetype.framework")
+        if(DND_CODESIGN)
+            add_custom_command(TARGET dnd_project POST_BUILD
+                COMMAND "${DND_CODESIGN}" --force --sign - "$<TARGET_BUNDLE_CONTENT_DIR:dnd_project>/Frameworks/freetype.framework")
+        endif()
+    endif()
+
+    foreach(_dnd_dep IN ITEMS ImGui-SFML sfml-graphics sfml-window sfml-system nfd)
+        if(TARGET ${_dnd_dep})
+            get_target_property(_dnd_dep_type ${_dnd_dep} TYPE)
+            if(_dnd_dep_type STREQUAL "SHARED_LIBRARY")
+                add_custom_command(TARGET dnd_project POST_BUILD
+                    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                            "$<TARGET_FILE:${_dnd_dep}>"
+                            "$<TARGET_BUNDLE_CONTENT_DIR:dnd_project>/MacOS/$<TARGET_SONAME_FILE_NAME:${_dnd_dep}>")
+                if(DND_CODESIGN)
+                    add_custom_command(TARGET dnd_project POST_BUILD
+                        COMMAND "${DND_CODESIGN}" --force --sign -
+                                "$<TARGET_BUNDLE_CONTENT_DIR:dnd_project>/MacOS/$<TARGET_SONAME_FILE_NAME:${_dnd_dep}>")
+                endif()
+            endif()
+        endif()
+    endforeach()
+
+    if(DND_CODESIGN)
+        # Ad-hoc подпись после сборки бандла (freetype + ассеты), иначе Gatekeeper считает .app повреждённым.
+        add_custom_command(TARGET dnd_project POST_BUILD
+            COMMAND "${DND_CODESIGN}" --force --sign - "$<TARGET_BUNDLE_DIR:dnd_project>")
+    endif()
+endif()
 
 # Юнит-тесты (Catch2): cmake -DDND_BUILD_TESTS=ON ..
 option(DND_BUILD_TESTS "Build unit tests" OFF)
