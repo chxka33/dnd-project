@@ -370,7 +370,7 @@ namespace dnd::gui
                 continue;
             if (!text.empty())
                 text += ", ";
-            text += item.name;
+            text += tr(item.name.c_str());
         }
         return text.empty() ? "-" : text;
     }
@@ -389,9 +389,9 @@ namespace dnd::gui
             for (const entities::Item &item : c.inventory().items())
             {
                 if (item.quantity > 1)
-                    ImGui::Text("%s x%d%s", item.name.c_str(), item.quantity, item.equipped ? tr(" (equipped)") : "");
+                    ImGui::Text("%s x%d%s", tr(item.name.c_str()), item.quantity, item.equipped ? tr(" (equipped)") : "");
                 else
-                    ImGui::Text("%s%s", item.name.c_str(), item.equipped ? tr(" (equipped)") : "");
+                    ImGui::Text("%s%s", tr(item.name.c_str()), item.equipped ? tr(" (equipped)") : "");
             }
         }
         ImGui::EndTooltip();

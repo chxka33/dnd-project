@@ -56,7 +56,7 @@ namespace dnd::gui
                     continue;
                 if (!text.empty())
                     text += ", ";
-                text += item.name;
+                text += tr(item.name.c_str());
                 if (item.quantity > 1)
                     text += " x" + std::to_string(item.quantity);
             }

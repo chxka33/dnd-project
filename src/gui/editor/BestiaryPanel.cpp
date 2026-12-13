@@ -243,11 +243,11 @@ namespace dnd::gui::editor
                 ImGui::PushID(static_cast<int>(i));
 
                 if (item.equipped)
-                    ImGui::TextColored(kGood, tr("%s (equipped)"), item.name.c_str());
+                    ImGui::TextColored(kGood, tr("%s (equipped)"), tr(item.name.c_str()));
                 else if (item.quantity > 1)
-                    ImGui::Text("%s x%d", item.name.c_str(), item.quantity);
+                    ImGui::Text("%s x%d", tr(item.name.c_str()), item.quantity);
                 else
-                    ImGui::TextUnformatted(item.name.c_str());
+                    ImGui::TextUnformatted(tr(item.name.c_str()));
 
                 const std::string details = entities::describeItem(item);
                 if (!details.empty())
@@ -323,13 +323,13 @@ namespace dnd::gui::editor
         {
             m_presetIndex = std::clamp(m_presetIndex, 0, static_cast<int>(presets.size()) - 1);
             const entities::Item &selectedPreset = presets[static_cast<std::size_t>(m_presetIndex)];
-            if (ImGui::BeginCombo(tr("Catalog"), selectedPreset.name.c_str()))
+            if (ImGui::BeginCombo(tr("Catalog"), tr(selectedPreset.name.c_str())))
             {
                 for (int i = 0; i < static_cast<int>(presets.size()); ++i)
                 {
                     const entities::Item &p = presets[static_cast<std::size_t>(i)];
                     const std::string desc = entities::describeItem(p);
-                    const std::string entryLabel = desc.empty() ? p.name : p.name + "  (" + desc + ")";
+                    const std::string entryLabel = desc.empty() ? std::string(tr(p.name.c_str())) : std::string(tr(p.name.c_str())) + "  (" + desc + ")";
                     ImGui::PushID(i);
                     if (ImGui::Selectable(entryLabel.c_str(), i == m_presetIndex))
                         m_presetIndex = i;

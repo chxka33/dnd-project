@@ -222,13 +222,13 @@ namespace dnd::gui::editor
         {
             m_presetIndex = std::clamp(m_presetIndex, 0, static_cast<int>(presets.size()) - 1);
             const entities::Item &selectedPreset = presets[static_cast<std::size_t>(m_presetIndex)];
-            if (ImGui::BeginCombo(tr("Catalog"), selectedPreset.name.c_str()))
+            if (ImGui::BeginCombo(tr("Catalog"), tr(selectedPreset.name.c_str())))
             {
                 for (int i = 0; i < static_cast<int>(presets.size()); ++i)
                 {
                     const entities::Item &p = presets[static_cast<std::size_t>(i)];
                     const std::string desc = entities::describeItem(p);
-                    const std::string entryLabel = desc.empty() ? p.name : p.name + "  (" + desc + ")";
+                    const std::string entryLabel = desc.empty() ? std::string(tr(p.name.c_str())) : std::string(tr(p.name.c_str())) + "  (" + desc + ")";
                     ImGui::PushID(i);
                     if (ImGui::Selectable(entryLabel.c_str(), i == m_presetIndex))
                         m_presetIndex = i;

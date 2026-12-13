@@ -1,8 +1,11 @@
 #include "core/UiScale.hpp"
 
+#include "core/Theme.hpp"
+
 #include <imgui.h>
 
 #include <algorithm>
+#include <cmath>
 
 namespace dnd::core
 {
@@ -19,11 +22,19 @@ namespace dnd::core
                           kUiMinScale, kUiMaxScale);
     }
 
+    float snapFontScale(float scale)
+    {
+        if (!theme::isPixelFontActive())
+            return scale;
+        return std::max(1.f, std::round(scale * 2.f) / 2.f);
+    }
+
     float applyUiScale(const sf::Vector2u &windowSize, float overrideScale)
     {
         const float scale = overrideScale > 0.f ? overrideScale : automaticUiScale(windowSize);
-        ImGui::GetIO().FontGlobalScale = scale;
-        return scale;
+        const float applied = snapFontScale(scale);
+        ImGui::GetIO().FontGlobalScale = applied;
+        return applied;
     }
 
 } // namespace dnd::core

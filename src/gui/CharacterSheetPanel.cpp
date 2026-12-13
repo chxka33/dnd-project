@@ -406,9 +406,9 @@ namespace dnd::gui
 
                 ImGui::TableSetColumnIndex(0);
                 if (item.equipped)
-                    ImGui::TextColored(kGood, tr("%s (equipped)"), item.name.c_str());
+                    ImGui::TextColored(kGood, tr("%s (equipped)"), tr(item.name.c_str()));
                 else
-                    ImGui::TextUnformatted(item.name.c_str());
+                    ImGui::TextUnformatted(tr(item.name.c_str()));
                 ImGui::TableSetColumnIndex(1);
                 ImGui::TextUnformatted(tr(kItemTypeNames[static_cast<int>(item.type)]));
                 ImGui::TableSetColumnIndex(2);
@@ -476,12 +476,12 @@ namespace dnd::gui
         // --- Из каталога ---
         const std::vector<Item> &presets = itemPresets();
         m_presetIndex = std::clamp(m_presetIndex, 0, static_cast<int>(presets.size()) - 1);
-        if (ImGui::BeginCombo(tr("Catalog"), presets[static_cast<std::size_t>(m_presetIndex)].name.c_str()))
+        if (ImGui::BeginCombo(tr("Catalog"), tr(presets[static_cast<std::size_t>(m_presetIndex)].name.c_str())))
         {
             for (int i = 0; i < static_cast<int>(presets.size()); ++i)
             {
                 ImGui::PushID(i);
-                if (ImGui::Selectable(presets[static_cast<std::size_t>(i)].name.c_str(), i == m_presetIndex))
+                if (ImGui::Selectable(tr(presets[static_cast<std::size_t>(i)].name.c_str()), i == m_presetIndex))
                     m_presetIndex = i;
                 ImGui::PopID();
             }

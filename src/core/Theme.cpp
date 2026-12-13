@@ -89,6 +89,7 @@ namespace dnd::core::theme
     {
         constexpr int kFontCount = 2;
         ImFont *g_fonts[kFontCount] = {nullptr, nullptr};
+        ImFont *g_active = nullptr;
 
         ImFont *loadFont(const std::filesystem::path &path, float size, int oversample)
         {
@@ -111,6 +112,7 @@ namespace dnd::core::theme
         ImGuiIO &io = ImGui::GetIO();
         io.Fonts->Clear();
         g_fonts[0] = g_fonts[1] = nullptr;
+        g_active = nullptr;
 
         const std::filesystem::path fontsDir = std::filesystem::u8path(assetRoot) / "fonts";
         g_fonts[static_cast<int>(AppConfig::UiFont::Alegreya)] =
@@ -139,7 +141,15 @@ namespace dnd::core::theme
                 }
         }
         if (chosen != nullptr)
+        {
             ImGui::GetIO().FontDefault = chosen;
+            g_active = chosen;
+        }
+    }
+
+    bool isPixelFontActive()
+    {
+        return g_active != nullptr && g_active == g_fonts[static_cast<int>(AppConfig::UiFont::PressStart2P)];
     }
 
 } // namespace dnd::core::theme

@@ -23,4 +23,8 @@ namespace dnd::core::theme
     /// Если нужный шрифт не загружен, остаётся текущий.
     void setActiveFont(AppConfig::UiFont font);
 
+    /// true, если сейчас активен пиксельный шрифт (его нужно масштабировать кратно, чтобы
+    /// пиксели оставались чёткими).
+    bool isPixelFontActive();
+
 } // namespace dnd::core::theme

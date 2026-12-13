@@ -14,6 +14,12 @@
 namespace dnd::core
 {
 
+    namespace
+    {
+        constexpr const char *kAppVersion = "beta 1";
+        constexpr float kTitleScale = 2.2f; // во сколько раз название крупнее обычного текста
+    } // namespace
+
     void MainMenuState::drawUi()
     {
         using i18n::tr;
@@ -28,7 +34,32 @@ namespace dnd::core
 
         ImGui::Begin("D&D Project##main_menu", nullptr,
                      ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoCollapse |
-                         ImGuiWindowFlags_NoMove);
+                         ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoTitleBar);
+
+        // Шапка: крупное название проекта слева, версия справа.
+        {
+            const char *title = "D&D Project";
+            const char *version = kAppVersion;
+            ImFont *font = ImGui::GetFont();
+            const float baseSize = ImGui::GetFontSize();
+            const float availWidth = ImGui::GetContentRegionAvail().x;
+
+            const float versionWidth = font->CalcTextSizeA(baseSize, FLT_MAX, 0.f, version).x;
+            const float titleWidth1 = font->CalcTextSizeA(baseSize, FLT_MAX, 0.f, title).x;
+            // Название занимает всё место, не занятое версией, но не крупнее kTitleScale.
+            const float titleScale = std::clamp((availWidth - versionWidth - baseSize) / titleWidth1, 0.8f, kTitleScale);
+
+            ImGui::SetWindowFontScale(titleScale);
+            ImGui::TextUnformatted(title);
+            const float titleHeight = ImGui::GetTextLineHeight();
+            ImGui::SetWindowFontScale(1.f);
+
+            // Версия прижата к правому краю, по нижней линии строки названия.
+            ImGui::SameLine(ImGui::GetWindowContentRegionMax().x - versionWidth);
+            ImGui::SetCursorPosY(ImGui::GetCursorPosY() + titleHeight - ImGui::GetTextLineHeight());
+            ImGui::TextDisabled("%s", version);
+            ImGui::Separator();
+        }
         // 5 кнопок делят всю высоту окна поровну (без полосы прокрутки).
         const float buttonCount = 5.f;
         constexpr float kMenuFontScale = 1.6f; // при UI scale 1.5 даёт прежний крупный текст меню
@@ -78,7 +109,7 @@ namespace dnd::core
         auto &window = context().window;
         ImGui::SetNextWindowSize(ImVec2(window.getSize().x / 1.5, window.getSize().y / 1.5), ImGuiCond_FirstUseEver);
         ImGui::Begin(m_title);
-        ImGui::TextUnformatted("Not implemented yet.");
+        ImGui::TextUnformatted(i18n::tr("Not implemented yet."));
         if (ImGui::Button(i18n::tr("Back")))
             context().states.requestPop();
         ImGui::End();
