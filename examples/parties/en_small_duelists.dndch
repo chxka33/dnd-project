@@ -1,0 +1,271 @@
+{
+    "entries": [
+        {
+            "character": {
+                "abilities": {
+                    "charisma": 15,
+                    "constitution": 14,
+                    "dexterity": 10,
+                    "intelligence": 10,
+                    "strength": 16,
+                    "wisdom": 12
+                },
+                "class": "paladin",
+                "conditions": [],
+                "currentHp": 28,
+                "gold": 65,
+                "inventory": [
+                    {
+                        "armor": {
+                            "baseAc": 16,
+                            "category": "heavy",
+                            "stealthDisadvantage": true,
+                            "strengthRequirement": 13
+                        },
+                        "description": "",
+                        "equipped": true,
+                        "name": "Chain Mail",
+                        "quantity": 1,
+                        "shieldBonus": 0,
+                        "type": "armor",
+                        "weight": 55.0
+                    },
+                    {
+                        "description": "",
+                        "equipped": true,
+                        "name": "Shield",
+                        "quantity": 1,
+                        "shieldBonus": 2,
+                        "type": "shield",
+                        "weight": 6.0
+                    },
+                    {
+                        "description": "",
+                        "equipped": true,
+                        "name": "Warhammer",
+                        "quantity": 1,
+                        "shieldBonus": 0,
+                        "type": "weapon",
+                        "weapon": {
+                            "damage": "1d8",
+                            "damageType": "bludgeoning",
+                            "finesse": false,
+                            "ranged": false
+                        },
+                        "weight": 2.0
+                    },
+                    {
+                        "description": "Restores 2d4+2 HP",
+                        "equipped": false,
+                        "name": "Potion of Healing",
+                        "quantity": 2,
+                        "shieldBonus": 0,
+                        "type": "consumable",
+                        "weight": 0.5
+                    },
+                    {
+                        "description": "Food for one day",
+                        "equipped": false,
+                        "name": "Rations (1 day)",
+                        "quantity": 4,
+                        "shieldBonus": 0,
+                        "type": "consumable",
+                        "weight": 2.0
+                    },
+                    {
+                        "description": "Holy symbol of the Silverhand order",
+                        "equipped": false,
+                        "name": "Sunblessed Medallion",
+                        "quantity": 1,
+                        "shieldBonus": 0,
+                        "type": "misc",
+                        "weight": 0.3
+                    }
+                ],
+                "level": 3,
+                "miscAcBonus": 0,
+                "name": "Garrick Vance",
+                "perceptionProficient": false,
+                "spellSlots": [
+                    {
+                        "current": 3,
+                        "level": 1,
+                        "max": 3
+                    },
+                    {
+                        "current": 0,
+                        "level": 2,
+                        "max": 0
+                    },
+                    {
+                        "current": 0,
+                        "level": 3,
+                        "max": 0
+                    },
+                    {
+                        "current": 0,
+                        "level": 4,
+                        "max": 0
+                    },
+                    {
+                        "current": 0,
+                        "level": 5,
+                        "max": 0
+                    },
+                    {
+                        "current": 0,
+                        "level": 6,
+                        "max": 0
+                    },
+                    {
+                        "current": 0,
+                        "level": 7,
+                        "max": 0
+                    },
+                    {
+                        "current": 0,
+                        "level": 8,
+                        "max": 0
+                    },
+                    {
+                        "current": 0,
+                        "level": 9,
+                        "max": 0
+                    }
+                ],
+                "tempHp": 0
+            },
+            "side": "player"
+        },
+        {
+            "character": {
+                "abilities": {
+                    "charisma": 17,
+                    "constitution": 14,
+                    "dexterity": 14,
+                    "intelligence": 12,
+                    "strength": 8,
+                    "wisdom": 12
+                },
+                "class": "warlock",
+                "conditions": [],
+                "currentHp": 24,
+                "gold": 55,
+                "inventory": [
+                    {
+                        "armor": {
+                            "baseAc": 11,
+                            "category": "light",
+                            "stealthDisadvantage": false,
+                            "strengthRequirement": 0
+                        },
+                        "description": "",
+                        "equipped": true,
+                        "name": "Leather Armor",
+                        "quantity": 1,
+                        "shieldBonus": 0,
+                        "type": "armor",
+                        "weight": 10.0
+                    },
+                    {
+                        "description": "",
+                        "equipped": true,
+                        "name": "Dagger",
+                        "quantity": 1,
+                        "shieldBonus": 0,
+                        "type": "weapon",
+                        "weapon": {
+                            "damage": "1d4",
+                            "damageType": "piercing",
+                            "finesse": true,
+                            "ranged": false
+                        },
+                        "weight": 1.0
+                    },
+                    {
+                        "description": "Restores 2d4+2 HP",
+                        "equipped": false,
+                        "name": "Potion of Healing",
+                        "quantity": 1,
+                        "shieldBonus": 0,
+                        "type": "consumable",
+                        "weight": 0.5
+                    },
+                    {
+                        "description": "",
+                        "equipped": false,
+                        "name": "Backpack",
+                        "quantity": 1,
+                        "shieldBonus": 0,
+                        "type": "misc",
+                        "weight": 5.0
+                    },
+                    {
+                        "description": "Burns for 1 hour",
+                        "equipped": false,
+                        "name": "Torch",
+                        "quantity": 2,
+                        "shieldBonus": 0,
+                        "type": "consumable",
+                        "weight": 1.0
+                    }
+                ],
+                "level": 3,
+                "miscAcBonus": 0,
+                "name": "Nyx Ashveil",
+                "perceptionProficient": true,
+                "spellSlots": [
+                    {
+                        "current": 0,
+                        "level": 1,
+                        "max": 0
+                    },
+                    {
+                        "current": 1,
+                        "level": 2,
+                        "max": 2
+                    },
+                    {
+                        "current": 0,
+                        "level": 3,
+                        "max": 0
+                    },
+                    {
+                        "current": 0,
+                        "level": 4,
+                        "max": 0
+                    },
+                    {
+                        "current": 0,
+                        "level": 5,
+                        "max": 0
+                    },
+                    {
+                        "current": 0,
+                        "level": 6,
+                        "max": 0
+                    },
+                    {
+                        "current": 0,
+                        "level": 7,
+                        "max": 0
+                    },
+                    {
+                        "current": 0,
+                        "level": 8,
+                        "max": 0
+                    },
+                    {
+                        "current": 0,
+                        "level": 9,
+                        "max": 0
+                    }
+                ],
+                "tempHp": 0
+            },
+            "side": "player"
+        }
+    ],
+    "formatVersion": 1,
+    "type": "roster"
+}

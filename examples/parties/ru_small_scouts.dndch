@@ -1,0 +1,222 @@
+{
+    "entries": [
+        {
+            "character": {
+                "abilities": {
+                    "charisma": 10,
+                    "constitution": 15,
+                    "dexterity": 12,
+                    "intelligence": 10,
+                    "strength": 16,
+                    "wisdom": 12
+                },
+                "class": "fighter",
+                "conditions": [],
+                "currentHp": 20,
+                "gold": 35,
+                "inventory": [
+                    {
+                        "armor": {
+                            "baseAc": 16,
+                            "category": "heavy",
+                            "stealthDisadvantage": true,
+                            "strengthRequirement": 13
+                        },
+                        "description": "",
+                        "equipped": true,
+                        "name": "Chain Mail",
+                        "quantity": 1,
+                        "shieldBonus": 0,
+                        "type": "armor",
+                        "weight": 55.0
+                    },
+                    {
+                        "description": "",
+                        "equipped": true,
+                        "name": "Shield",
+                        "quantity": 1,
+                        "shieldBonus": 2,
+                        "type": "shield",
+                        "weight": 6.0
+                    },
+                    {
+                        "description": "",
+                        "equipped": true,
+                        "name": "Longsword",
+                        "quantity": 1,
+                        "shieldBonus": 0,
+                        "type": "weapon",
+                        "weapon": {
+                            "damage": "1d8",
+                            "damageType": "slashing",
+                            "finesse": false,
+                            "ranged": false
+                        },
+                        "weight": 3.0
+                    },
+                    {
+                        "description": "Restores 2d4+2 HP",
+                        "equipped": false,
+                        "name": "Potion of Healing",
+                        "quantity": 2,
+                        "shieldBonus": 0,
+                        "type": "consumable",
+                        "weight": 0.5
+                    },
+                    {
+                        "description": "Food for one day",
+                        "equipped": false,
+                        "name": "Rations (1 day)",
+                        "quantity": 3,
+                        "shieldBonus": 0,
+                        "type": "consumable",
+                        "weight": 2.0
+                    },
+                    {
+                        "description": "Burns for 1 hour",
+                        "equipped": false,
+                        "name": "Torch",
+                        "quantity": 2,
+                        "shieldBonus": 0,
+                        "type": "consumable",
+                        "weight": 1.0
+                    }
+                ],
+                "level": 2,
+                "miscAcBonus": 0,
+                "name": "Борис",
+                "perceptionProficient": true,
+                "tempHp": 0
+            },
+            "side": "player"
+        },
+        {
+            "character": {
+                "abilities": {
+                    "charisma": 12,
+                    "constitution": 12,
+                    "dexterity": 17,
+                    "intelligence": 14,
+                    "strength": 10,
+                    "wisdom": 13
+                },
+                "class": "rogue",
+                "conditions": [],
+                "currentHp": 15,
+                "gold": 45,
+                "inventory": [
+                    {
+                        "armor": {
+                            "baseAc": 12,
+                            "category": "light",
+                            "stealthDisadvantage": false,
+                            "strengthRequirement": 0
+                        },
+                        "description": "",
+                        "equipped": true,
+                        "name": "Studded Leather",
+                        "quantity": 1,
+                        "shieldBonus": 0,
+                        "type": "armor",
+                        "weight": 13.0
+                    },
+                    {
+                        "description": "",
+                        "equipped": true,
+                        "name": "Rapier",
+                        "quantity": 1,
+                        "shieldBonus": 0,
+                        "type": "weapon",
+                        "weapon": {
+                            "damage": "1d8",
+                            "damageType": "piercing",
+                            "finesse": true,
+                            "ranged": false
+                        },
+                        "weight": 2.0
+                    },
+                    {
+                        "description": "",
+                        "equipped": true,
+                        "name": "Shortbow",
+                        "quantity": 1,
+                        "shieldBonus": 0,
+                        "type": "weapon",
+                        "weapon": {
+                            "damage": "1d6",
+                            "damageType": "piercing",
+                            "finesse": false,
+                            "ranged": true
+                        },
+                        "weight": 2.0
+                    },
+                    {
+                        "description": "",
+                        "equipped": false,
+                        "name": "Dagger",
+                        "quantity": 1,
+                        "shieldBonus": 0,
+                        "type": "weapon",
+                        "weapon": {
+                            "damage": "1d4",
+                            "damageType": "piercing",
+                            "finesse": true,
+                            "ranged": false
+                        },
+                        "weight": 1.0
+                    },
+                    {
+                        "description": "",
+                        "equipped": false,
+                        "name": "Dagger",
+                        "quantity": 1,
+                        "shieldBonus": 0,
+                        "type": "weapon",
+                        "weapon": {
+                            "damage": "1d4",
+                            "damageType": "piercing",
+                            "finesse": true,
+                            "ranged": false
+                        },
+                        "weight": 1.0
+                    },
+                    {
+                        "description": "",
+                        "equipped": false,
+                        "name": "Arrows (20)",
+                        "quantity": 1,
+                        "shieldBonus": 0,
+                        "type": "misc",
+                        "weight": 1.0
+                    },
+                    {
+                        "description": "",
+                        "equipped": false,
+                        "name": "Thieves' Tools",
+                        "quantity": 1,
+                        "shieldBonus": 0,
+                        "type": "misc",
+                        "weight": 1.0
+                    },
+                    {
+                        "description": "Сливается с листвой и туманом на открытой местности",
+                        "equipped": false,
+                        "name": "Плащ лесной тени",
+                        "quantity": 1,
+                        "shieldBonus": 0,
+                        "type": "misc",
+                        "weight": 1.5
+                    }
+                ],
+                "level": 2,
+                "miscAcBonus": 0,
+                "name": "Лира",
+                "perceptionProficient": true,
+                "tempHp": 0
+            },
+            "side": "player"
+        }
+    ],
+    "formatVersion": 1,
+    "type": "roster"
+}

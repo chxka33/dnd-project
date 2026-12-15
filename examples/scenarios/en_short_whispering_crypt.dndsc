@@ -1,0 +1,429 @@
+{
+    "description": "A compact level 1-3 dungeon crawl showcasing exploration checks, a d8 crypt omen table, traps, undead encounters, loot distribution, and two endings.",
+    "enemies": [
+        {
+            "abilities": {
+                "charisma": 5,
+                "constitution": 12,
+                "dexterity": 14,
+                "intelligence": 6,
+                "strength": 12,
+                "wisdom": 8
+            },
+            "ac": 17,
+            "class": "fighter",
+            "currentHp": 11,
+            "gold": 5,
+            "id": "skeleton_guard",
+            "initiativeBonus": 2,
+            "inventory": [
+                {
+                    "armor": {
+                        "baseAc": 13,
+                        "category": "medium",
+                        "stealthDisadvantage": false,
+                        "strengthRequirement": 0
+                    },
+                    "description": "",
+                    "equipped": true,
+                    "name": "Chain Shirt",
+                    "quantity": 1,
+                    "shieldBonus": 0,
+                    "type": "armor",
+                    "weight": 20.0
+                },
+                {
+                    "description": "",
+                    "equipped": true,
+                    "name": "Shield",
+                    "quantity": 1,
+                    "shieldBonus": 2,
+                    "type": "shield",
+                    "weight": 6.0
+                },
+                {
+                    "description": "",
+                    "equipped": true,
+                    "name": "Shortsword",
+                    "quantity": 1,
+                    "shieldBonus": 0,
+                    "type": "weapon",
+                    "weapon": {
+                        "damage": "1d6",
+                        "damageType": "piercing",
+                        "finesse": true,
+                        "ranged": false
+                    },
+                    "weight": 2.0
+                }
+            ],
+            "level": 1,
+            "maxHp": 11,
+            "name": "Skeleton Guardian"
+        },
+        {
+            "abilities": {
+                "charisma": 10,
+                "constitution": 12,
+                "dexterity": 12,
+                "intelligence": 16,
+                "strength": 8,
+                "wisdom": 12
+            },
+            "ac": 11,
+            "class": "wizard",
+            "currentHp": 17,
+            "gold": 40,
+            "id": "crypt_necro",
+            "initiativeBonus": 1,
+            "inventory": [
+                {
+                    "description": "",
+                    "equipped": true,
+                    "name": "Quarterstaff",
+                    "quantity": 1,
+                    "shieldBonus": 0,
+                    "type": "weapon",
+                    "weapon": {
+                        "damage": "1d6",
+                        "damageType": "bludgeoning",
+                        "finesse": false,
+                        "ranged": false
+                    },
+                    "weight": 4.0
+                },
+                {
+                    "description": "",
+                    "equipped": true,
+                    "name": "Dagger",
+                    "quantity": 1,
+                    "shieldBonus": 0,
+                    "type": "weapon",
+                    "weapon": {
+                        "damage": "1d4",
+                        "damageType": "piercing",
+                        "finesse": true,
+                        "ranged": false
+                    },
+                    "weight": 1.0
+                }
+            ],
+            "level": 3,
+            "maxHp": 17,
+            "name": "Veylan the Pale"
+        }
+    ],
+    "formatVersion": 2,
+    "nodes": [
+        {
+            "check": {
+                "ability": "intelligence",
+                "dc": 12,
+                "skill": "Investigation",
+                "type": "skill_check"
+            },
+            "id": "gate",
+            "media": {
+                "art": "",
+                "map": ""
+            },
+            "next": "hall_choice",
+            "position": {
+                "x": 0.0,
+                "y": 0.0
+            },
+            "situation": "The village priest begged the party to silence the whispers rising from the family crypt. The rusted gate hangs ajar, marked with fresh chalk runes.\n\nDM note: Success on Investigation DC 12 reveals the runes are a necromantic ward that warns the caster inside.",
+            "skillCheck": {
+                "ability": "intelligence",
+                "dc": 12,
+                "skill": "Investigation",
+                "type": "skill_check"
+            },
+            "summary": "Cold mist spills out of a cracked mausoleum beneath the old chapel.",
+            "title": "Sunken Iron Gate",
+            "type": "story"
+        },
+        {
+            "check": null,
+            "choices": [
+                {
+                    "label": "Unlock the bronze reliquary door",
+                    "target": "reliquary"
+                },
+                {
+                    "label": "Follow the whispers down the flooded ossuary",
+                    "target": "crypt_omens"
+                },
+                {
+                    "label": "Charge straight toward the central sanctum",
+                    "target": "sanctum_battle"
+                }
+            ],
+            "id": "hall_choice",
+            "media": {
+                "art": "",
+                "map": ""
+            },
+            "position": {
+                "x": 280.0,
+                "y": 0.0
+            },
+            "situation": "Pale candlelight flickers down the left corridor, accompanied by dry scraping footsteps. To the right stands a bronze door etched with a sunburst.",
+            "skillCheck": null,
+            "summary": "Two passages branch off: the flooded ossuary or the sealed reliquary.",
+            "title": "Hall of Echoing Statues",
+            "type": "choice"
+        },
+        {
+            "check": {
+                "ability": "intelligence",
+                "dc": 11,
+                "skill": "Religion",
+                "type": "skill_check"
+            },
+            "id": "reliquary",
+            "loot": {
+                "gold": 35,
+                "items": [
+                    {
+                        "item": {
+                            "description": "Restores 2d4+2 HP",
+                            "equipped": false,
+                            "name": "Potion of Healing",
+                            "quantity": 2,
+                            "shieldBonus": 0,
+                            "type": "consumable",
+                            "weight": 0.5
+                        },
+                        "name": "Potion of Healing",
+                        "quantity": 2
+                    },
+                    {
+                        "item": {
+                            "description": "Blessed family ring; sheds dim golden light within 10 ft of undead",
+                            "equipped": false,
+                            "name": "Silver Signet of Dawn",
+                            "quantity": 1,
+                            "shieldBonus": 0,
+                            "type": "misc",
+                            "weight": 0.2
+                        },
+                        "name": "Silver Signet of Dawn",
+                        "quantity": 1
+                    }
+                ]
+            },
+            "media": {
+                "art": "",
+                "map": ""
+            },
+            "next": "sanctum_battle",
+            "position": {
+                "x": 560.0,
+                "y": 0.0
+            },
+            "situation": "Dust coats an intact alabaster altar. A silver signet rests beside two vials of crimson tonic. Inspecting the mural (Religion DC 11) reveals the necromancer's true name, which weakens his concentration.",
+            "skillCheck": {
+                "ability": "intelligence",
+                "dc": 11,
+                "skill": "Religion",
+                "type": "skill_check"
+            },
+            "summary": "A quiet vault holding a blessed signet and healing supplies.",
+            "title": "The Forgotten Reliquary",
+            "type": "story"
+        },
+        {
+            "chance": 50,
+            "check": null,
+            "diceSides": 8,
+            "encounter": "sanctum_battle",
+            "entries": [
+                {
+                    "label": "Chilling Whisper: Wisdom save against Frightened",
+                    "maxRoll": 3,
+                    "minRoll": 1,
+                    "target": "whisper_trap"
+                },
+                {
+                    "label": "Risen Sentry blocks the archway",
+                    "maxRoll": 6,
+                    "minRoll": 4,
+                    "target": "sanctum_battle"
+                },
+                {
+                    "label": "Hidden Dry Niche with an ancient reliquary key",
+                    "maxRoll": 8,
+                    "minRoll": 7,
+                    "target": "reliquary"
+                }
+            ],
+            "fallback": "whisper_trap",
+            "id": "crypt_omens",
+            "media": {
+                "art": "",
+                "map": ""
+            },
+            "position": {
+                "x": 560.0,
+                "y": 180.0
+            },
+            "situation": "Submerged flagstones shift underfoot while spectral voices hiss from the alcoves.",
+            "skillCheck": null,
+            "summary": "Roll d8 on the crypt omen table as the party wades through knee-deep water.",
+            "title": "Flooded Ossuary",
+            "type": "random"
+        },
+        {
+            "check": {
+                "ability": "wisdom",
+                "dc": 13,
+                "skill": "",
+                "type": "saving_throw"
+            },
+            "id": "whisper_trap",
+            "media": {
+                "art": "",
+                "map": ""
+            },
+            "next": "sanctum_battle",
+            "position": {
+                "x": 840.0,
+                "y": 0.0
+            },
+            "situation": "A freezing gale extinguishes open flames. Each hero must make a DC 13 Wisdom saving throw or suffer the Frightened condition until the end of their first turn in combat.",
+            "skillCheck": {
+                "ability": "wisdom",
+                "dc": 13,
+                "skill": "",
+                "type": "saving_throw"
+            },
+            "summary": "Wisdom saving throw vs spectral dread before reaching the sanctum.",
+            "title": "Chorus of the Restless",
+            "type": "story"
+        },
+        {
+            "check": null,
+            "enemyIds": [
+                "crypt_necro",
+                "skeleton_guard",
+                "skeleton_guard"
+            ],
+            "id": "sanctum_battle",
+            "loot": {
+                "gold": 90,
+                "items": [
+                    {
+                        "item": {
+                            "description": "Restores 2d4+2 HP",
+                            "equipped": false,
+                            "name": "Potion of Healing",
+                            "quantity": 1,
+                            "shieldBonus": 0,
+                            "type": "consumable",
+                            "weight": 0.5
+                        },
+                        "name": "Potion of Healing",
+                        "quantity": 1
+                    },
+                    {
+                        "item": {
+                            "description": "Burns for 1 hour",
+                            "equipped": false,
+                            "name": "Torch",
+                            "quantity": 2,
+                            "shieldBonus": 0,
+                            "type": "consumable",
+                            "weight": 1.0
+                        },
+                        "name": "Torch",
+                        "quantity": 2
+                    }
+                ]
+            },
+            "media": {
+                "art": "",
+                "map": ""
+            },
+            "next": "epilogue_fork",
+            "position": {
+                "x": 560.0,
+                "y": 360.0
+            },
+            "situation": "Around a cracked sarcophagus, a gaunt wizard traces glowing violet circles in the air while skeletal guards raise chipped blades.\n\nDM note: If the heroes learned Veylan's name or bear the Silver Signet, he may surrender once reduced below half HP.",
+            "skillCheck": null,
+            "summary": "Final clash with Veylan the Pale and two Skeleton Guardians.",
+            "title": "Sanctum of Veylan",
+            "type": "story"
+        },
+        {
+            "check": null,
+            "choices": [
+                {
+                    "label": "Destroy the grimoire and consecrate the crypt",
+                    "target": "ending_consecrated"
+                },
+                {
+                    "label": "Keep the grimoire for arcane study",
+                    "target": "ending_tome_kept"
+                }
+            ],
+            "id": "epilogue_fork",
+            "media": {
+                "art": "",
+                "map": ""
+            },
+            "position": {
+                "x": 840.0,
+                "y": 180.0
+            },
+            "situation": "The violet circle collapses into ash. On the stone dais lies Veylan's black-bound ledger, still humming with necrotic energy.",
+            "skillCheck": null,
+            "summary": "Decide what to do with Veylan's grimoire once the ritual is broken.",
+            "title": "Fate of the Tome",
+            "type": "choice"
+        },
+        {
+            "check": null,
+            "id": "ending_consecrated",
+            "loot": {
+                "gold": 75,
+                "items": []
+            },
+            "media": {
+                "art": "",
+                "map": ""
+            },
+            "next": "",
+            "position": {
+                "x": 1120.0,
+                "y": 0.0
+            },
+            "situation": "As the final pages turn to embers, warm dawn light breaks through the crypt's ceiling vent. The grateful priest rewards the party with gold and free lodging.",
+            "skillCheck": null,
+            "summary": "The whispers fade and the village celebrates the party as heroes.",
+            "title": "Ending: Peace Restored",
+            "type": "story"
+        },
+        {
+            "check": null,
+            "id": "ending_tome_kept",
+            "media": {
+                "art": "",
+                "map": ""
+            },
+            "next": "",
+            "position": {
+                "x": 1120.0,
+                "y": 180.0
+            },
+            "situation": "The party leaves with a priceless arcane artifact — and a nagging certainty that Veylan's masters will soon come looking for their property.",
+            "skillCheck": null,
+            "summary": "The crypt falls silent, yet the grimoire whispers in dreams.",
+            "title": "Ending: Shadows in the Pack",
+            "type": "story"
+        }
+    ],
+    "startNode": "gate",
+    "title": "The Whispering Crypt"
+}

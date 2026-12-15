@@ -1,0 +1,519 @@
+{
+    "entries": [
+        {
+            "character": {
+                "abilities": {
+                    "charisma": 12,
+                    "constitution": 16,
+                    "dexterity": 12,
+                    "intelligence": 10,
+                    "strength": 18,
+                    "wisdom": 12
+                },
+                "class": "fighter",
+                "conditions": [],
+                "currentHp": 58,
+                "gold": 240,
+                "inventory": [
+                    {
+                        "armor": {
+                            "baseAc": 18,
+                            "category": "heavy",
+                            "stealthDisadvantage": true,
+                            "strengthRequirement": 15
+                        },
+                        "description": "",
+                        "equipped": true,
+                        "name": "Plate",
+                        "quantity": 1,
+                        "shieldBonus": 0,
+                        "type": "armor",
+                        "weight": 65.0
+                    },
+                    {
+                        "description": "",
+                        "equipped": true,
+                        "name": "Shield",
+                        "quantity": 1,
+                        "shieldBonus": 2,
+                        "type": "shield",
+                        "weight": 6.0
+                    },
+                    {
+                        "description": "",
+                        "equipped": true,
+                        "name": "Longsword",
+                        "quantity": 1,
+                        "shieldBonus": 0,
+                        "type": "weapon",
+                        "weapon": {
+                            "damage": "1d8",
+                            "damageType": "slashing",
+                            "finesse": false,
+                            "ranged": false
+                        },
+                        "weight": 3.0
+                    },
+                    {
+                        "description": "Restores 2d4+2 HP",
+                        "equipped": false,
+                        "name": "Potion of Healing",
+                        "quantity": 2,
+                        "shieldBonus": 0,
+                        "type": "consumable",
+                        "weight": 0.5
+                    },
+                    {
+                        "description": "+1 bonus to AC and saving throws",
+                        "equipped": false,
+                        "name": "Ring of Protection",
+                        "quantity": 1,
+                        "shieldBonus": 0,
+                        "type": "misc",
+                        "weight": 0.1
+                    }
+                ],
+                "level": 6,
+                "miscAcBonus": 1,
+                "name": "Ser Rowan Halstead",
+                "perceptionProficient": false,
+                "tempHp": 0
+            },
+            "side": "player"
+        },
+        {
+            "character": {
+                "abilities": {
+                    "charisma": 11,
+                    "constitution": 14,
+                    "dexterity": 14,
+                    "intelligence": 12,
+                    "strength": 10,
+                    "wisdom": 18
+                },
+                "class": "druid",
+                "conditions": [],
+                "currentHp": 45,
+                "gold": 175,
+                "inventory": [
+                    {
+                        "armor": {
+                            "baseAc": 11,
+                            "category": "light",
+                            "stealthDisadvantage": false,
+                            "strengthRequirement": 0
+                        },
+                        "description": "",
+                        "equipped": true,
+                        "name": "Leather Armor",
+                        "quantity": 1,
+                        "shieldBonus": 0,
+                        "type": "armor",
+                        "weight": 10.0
+                    },
+                    {
+                        "description": "",
+                        "equipped": true,
+                        "name": "Shield",
+                        "quantity": 1,
+                        "shieldBonus": 2,
+                        "type": "shield",
+                        "weight": 6.0
+                    },
+                    {
+                        "description": "",
+                        "equipped": true,
+                        "name": "Quarterstaff",
+                        "quantity": 1,
+                        "shieldBonus": 0,
+                        "type": "weapon",
+                        "weapon": {
+                            "damage": "1d6",
+                            "damageType": "bludgeoning",
+                            "finesse": false,
+                            "ranged": false
+                        },
+                        "weight": 4.0
+                    },
+                    {
+                        "description": "Restores 2d4+2 HP",
+                        "equipped": false,
+                        "name": "Potion of Healing",
+                        "quantity": 2,
+                        "shieldBonus": 0,
+                        "type": "consumable",
+                        "weight": 0.5
+                    },
+                    {
+                        "description": "Food for one day",
+                        "equipped": false,
+                        "name": "Rations (1 day)",
+                        "quantity": 5,
+                        "shieldBonus": 0,
+                        "type": "consumable",
+                        "weight": 2.0
+                    }
+                ],
+                "level": 6,
+                "miscAcBonus": 0,
+                "name": "Thalassa Reed",
+                "perceptionProficient": true,
+                "spellSlots": [
+                    {
+                        "current": 4,
+                        "level": 1,
+                        "max": 4
+                    },
+                    {
+                        "current": 2,
+                        "level": 2,
+                        "max": 3
+                    },
+                    {
+                        "current": 3,
+                        "level": 3,
+                        "max": 3
+                    },
+                    {
+                        "current": 0,
+                        "level": 4,
+                        "max": 0
+                    },
+                    {
+                        "current": 0,
+                        "level": 5,
+                        "max": 0
+                    },
+                    {
+                        "current": 0,
+                        "level": 6,
+                        "max": 0
+                    },
+                    {
+                        "current": 0,
+                        "level": 7,
+                        "max": 0
+                    },
+                    {
+                        "current": 0,
+                        "level": 8,
+                        "max": 0
+                    },
+                    {
+                        "current": 0,
+                        "level": 9,
+                        "max": 0
+                    }
+                ],
+                "tempHp": 0
+            },
+            "side": "player"
+        },
+        {
+            "character": {
+                "abilities": {
+                    "charisma": 10,
+                    "constitution": 14,
+                    "dexterity": 18,
+                    "intelligence": 11,
+                    "strength": 12,
+                    "wisdom": 16
+                },
+                "class": "monk",
+                "conditions": [],
+                "currentHp": 45,
+                "gold": 130,
+                "inventory": [
+                    {
+                        "description": "",
+                        "equipped": true,
+                        "name": "Shortsword",
+                        "quantity": 1,
+                        "shieldBonus": 0,
+                        "type": "weapon",
+                        "weapon": {
+                            "damage": "1d6",
+                            "damageType": "piercing",
+                            "finesse": true,
+                            "ranged": false
+                        },
+                        "weight": 2.0
+                    },
+                    {
+                        "description": "",
+                        "equipped": false,
+                        "name": "Dagger",
+                        "quantity": 1,
+                        "shieldBonus": 0,
+                        "type": "weapon",
+                        "weapon": {
+                            "damage": "1d4",
+                            "damageType": "piercing",
+                            "finesse": true,
+                            "ranged": false
+                        },
+                        "weight": 1.0
+                    },
+                    {
+                        "description": "",
+                        "equipped": false,
+                        "name": "Dagger",
+                        "quantity": 1,
+                        "shieldBonus": 0,
+                        "type": "weapon",
+                        "weapon": {
+                            "damage": "1d4",
+                            "damageType": "piercing",
+                            "finesse": true,
+                            "ranged": false
+                        },
+                        "weight": 1.0
+                    },
+                    {
+                        "description": "",
+                        "equipped": false,
+                        "name": "Dagger",
+                        "quantity": 1,
+                        "shieldBonus": 0,
+                        "type": "weapon",
+                        "weapon": {
+                            "damage": "1d4",
+                            "damageType": "piercing",
+                            "finesse": true,
+                            "ranged": false
+                        },
+                        "weight": 1.0
+                    },
+                    {
+                        "description": "",
+                        "equipped": false,
+                        "name": "Rope, hempen (50 ft)",
+                        "quantity": 1,
+                        "shieldBonus": 0,
+                        "type": "misc",
+                        "weight": 10.0
+                    },
+                    {
+                        "description": "Restores 2d4+2 HP",
+                        "equipped": false,
+                        "name": "Potion of Healing",
+                        "quantity": 1,
+                        "shieldBonus": 0,
+                        "type": "consumable",
+                        "weight": 0.5
+                    }
+                ],
+                "level": 6,
+                "miscAcBonus": 0,
+                "name": "Kenshin Sato",
+                "perceptionProficient": true,
+                "tempHp": 0
+            },
+            "side": "player"
+        },
+        {
+            "character": {
+                "abilities": {
+                    "charisma": 18,
+                    "constitution": 15,
+                    "dexterity": 14,
+                    "intelligence": 12,
+                    "strength": 8,
+                    "wisdom": 10
+                },
+                "class": "sorcerer",
+                "conditions": [],
+                "currentHp": 38,
+                "gold": 190,
+                "inventory": [
+                    {
+                        "description": "",
+                        "equipped": true,
+                        "name": "Dagger",
+                        "quantity": 1,
+                        "shieldBonus": 0,
+                        "type": "weapon",
+                        "weapon": {
+                            "damage": "1d4",
+                            "damageType": "piercing",
+                            "finesse": true,
+                            "ranged": false
+                        },
+                        "weight": 1.0
+                    },
+                    {
+                        "description": "Warm crimson crystal used as an arcane spellcasting focus",
+                        "equipped": false,
+                        "name": "Ember Focus Crystal",
+                        "quantity": 1,
+                        "shieldBonus": 0,
+                        "type": "misc",
+                        "weight": 0.5
+                    },
+                    {
+                        "description": "Restores 2d4+2 HP",
+                        "equipped": false,
+                        "name": "Potion of Healing",
+                        "quantity": 2,
+                        "shieldBonus": 0,
+                        "type": "consumable",
+                        "weight": 0.5
+                    }
+                ],
+                "level": 6,
+                "miscAcBonus": 0,
+                "name": "Ignis Vane",
+                "perceptionProficient": false,
+                "spellSlots": [
+                    {
+                        "current": 3,
+                        "level": 1,
+                        "max": 4
+                    },
+                    {
+                        "current": 3,
+                        "level": 2,
+                        "max": 3
+                    },
+                    {
+                        "current": 3,
+                        "level": 3,
+                        "max": 3
+                    },
+                    {
+                        "current": 0,
+                        "level": 4,
+                        "max": 0
+                    },
+                    {
+                        "current": 0,
+                        "level": 5,
+                        "max": 0
+                    },
+                    {
+                        "current": 0,
+                        "level": 6,
+                        "max": 0
+                    },
+                    {
+                        "current": 0,
+                        "level": 7,
+                        "max": 0
+                    },
+                    {
+                        "current": 0,
+                        "level": 8,
+                        "max": 0
+                    },
+                    {
+                        "current": 0,
+                        "level": 9,
+                        "max": 0
+                    }
+                ],
+                "tempHp": 10
+            },
+            "side": "player"
+        },
+        {
+            "character": {
+                "abilities": {
+                    "charisma": 14,
+                    "constitution": 13,
+                    "dexterity": 19,
+                    "intelligence": 14,
+                    "strength": 10,
+                    "wisdom": 13
+                },
+                "class": "rogue",
+                "conditions": [
+                    "Poisoned"
+                ],
+                "currentHp": 32,
+                "gold": 260,
+                "inventory": [
+                    {
+                        "armor": {
+                            "baseAc": 12,
+                            "category": "light",
+                            "stealthDisadvantage": false,
+                            "strengthRequirement": 0
+                        },
+                        "description": "",
+                        "equipped": true,
+                        "name": "Studded Leather",
+                        "quantity": 1,
+                        "shieldBonus": 0,
+                        "type": "armor",
+                        "weight": 13.0
+                    },
+                    {
+                        "description": "",
+                        "equipped": true,
+                        "name": "Rapier",
+                        "quantity": 1,
+                        "shieldBonus": 0,
+                        "type": "weapon",
+                        "weapon": {
+                            "damage": "1d8",
+                            "damageType": "piercing",
+                            "finesse": true,
+                            "ranged": false
+                        },
+                        "weight": 2.0
+                    },
+                    {
+                        "description": "",
+                        "equipped": true,
+                        "name": "Shortbow",
+                        "quantity": 1,
+                        "shieldBonus": 0,
+                        "type": "weapon",
+                        "weapon": {
+                            "damage": "1d6",
+                            "damageType": "piercing",
+                            "finesse": false,
+                            "ranged": true
+                        },
+                        "weight": 2.0
+                    },
+                    {
+                        "description": "",
+                        "equipped": false,
+                        "name": "Arrows (20)",
+                        "quantity": 2,
+                        "shieldBonus": 0,
+                        "type": "misc",
+                        "weight": 1.0
+                    },
+                    {
+                        "description": "",
+                        "equipped": false,
+                        "name": "Thieves' Tools",
+                        "quantity": 1,
+                        "shieldBonus": 0,
+                        "type": "misc",
+                        "weight": 1.0
+                    },
+                    {
+                        "description": "",
+                        "equipped": false,
+                        "name": "Backpack",
+                        "quantity": 1,
+                        "shieldBonus": 0,
+                        "type": "misc",
+                        "weight": 5.0
+                    }
+                ],
+                "level": 6,
+                "miscAcBonus": 0,
+                "name": "Vexia Quickstep",
+                "perceptionProficient": true,
+                "tempHp": 0
+            },
+            "side": "player"
+        }
+    ],
+    "formatVersion": 1,
+    "type": "roster"
+}

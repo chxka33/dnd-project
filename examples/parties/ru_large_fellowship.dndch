@@ -1,0 +1,580 @@
+{
+    "entries": [
+        {
+            "character": {
+                "abilities": {
+                    "charisma": 10,
+                    "constitution": 16,
+                    "dexterity": 14,
+                    "intelligence": 8,
+                    "strength": 18,
+                    "wisdom": 12
+                },
+                "class": "barbarian",
+                "conditions": [],
+                "currentHp": 46,
+                "gold": 120,
+                "inventory": [
+                    {
+                        "description": "",
+                        "equipped": true,
+                        "name": "Greataxe",
+                        "quantity": 1,
+                        "shieldBonus": 0,
+                        "type": "weapon",
+                        "weapon": {
+                            "damage": "1d12",
+                            "damageType": "slashing",
+                            "finesse": false,
+                            "ranged": false
+                        },
+                        "weight": 7.0
+                    },
+                    {
+                        "description": "",
+                        "equipped": false,
+                        "name": "Dagger",
+                        "quantity": 1,
+                        "shieldBonus": 0,
+                        "type": "weapon",
+                        "weapon": {
+                            "damage": "1d4",
+                            "damageType": "piercing",
+                            "finesse": true,
+                            "ranged": false
+                        },
+                        "weight": 1.0
+                    },
+                    {
+                        "description": "",
+                        "equipped": false,
+                        "name": "Dagger",
+                        "quantity": 1,
+                        "shieldBonus": 0,
+                        "type": "weapon",
+                        "weapon": {
+                            "damage": "1d4",
+                            "damageType": "piercing",
+                            "finesse": true,
+                            "ranged": false
+                        },
+                        "weight": 1.0
+                    },
+                    {
+                        "description": "Restores 2d4+2 HP",
+                        "equipped": false,
+                        "name": "Potion of Healing",
+                        "quantity": 2,
+                        "shieldBonus": 0,
+                        "type": "consumable",
+                        "weight": 0.5
+                    },
+                    {
+                        "description": "Food for one day",
+                        "equipped": false,
+                        "name": "Rations (1 day)",
+                        "quantity": 5,
+                        "shieldBonus": 0,
+                        "type": "consumable",
+                        "weight": 2.0
+                    }
+                ],
+                "level": 5,
+                "miscAcBonus": 0,
+                "name": "Торин Железнобород",
+                "perceptionProficient": true,
+                "tempHp": 8
+            },
+            "side": "player"
+        },
+        {
+            "character": {
+                "abilities": {
+                    "charisma": 11,
+                    "constitution": 13,
+                    "dexterity": 14,
+                    "intelligence": 18,
+                    "strength": 8,
+                    "wisdom": 12
+                },
+                "class": "wizard",
+                "conditions": [],
+                "currentHp": 27,
+                "gold": 160,
+                "inventory": [
+                    {
+                        "description": "Магическая фокусировка (+1 к атаке заклинаниями)",
+                        "equipped": true,
+                        "name": "Посох Искр",
+                        "quantity": 1,
+                        "shieldBonus": 0,
+                        "type": "weapon",
+                        "weapon": {
+                            "damage": "1d6",
+                            "damageType": "bludgeoning",
+                            "finesse": false,
+                            "ranged": false
+                        },
+                        "weight": 4.0
+                    },
+                    {
+                        "description": "",
+                        "equipped": false,
+                        "name": "Backpack",
+                        "quantity": 1,
+                        "shieldBonus": 0,
+                        "type": "misc",
+                        "weight": 5.0
+                    },
+                    {
+                        "description": "Restores 2d4+2 HP",
+                        "equipped": false,
+                        "name": "Potion of Healing",
+                        "quantity": 1,
+                        "shieldBonus": 0,
+                        "type": "consumable",
+                        "weight": 0.5
+                    }
+                ],
+                "level": 5,
+                "miscAcBonus": 0,
+                "name": "Аэлин Звёздная",
+                "perceptionProficient": false,
+                "spellSlots": [
+                    {
+                        "current": 3,
+                        "level": 1,
+                        "max": 4
+                    },
+                    {
+                        "current": 3,
+                        "level": 2,
+                        "max": 3
+                    },
+                    {
+                        "current": 2,
+                        "level": 3,
+                        "max": 2
+                    },
+                    {
+                        "current": 0,
+                        "level": 4,
+                        "max": 0
+                    },
+                    {
+                        "current": 0,
+                        "level": 5,
+                        "max": 0
+                    },
+                    {
+                        "current": 0,
+                        "level": 6,
+                        "max": 0
+                    },
+                    {
+                        "current": 0,
+                        "level": 7,
+                        "max": 0
+                    },
+                    {
+                        "current": 0,
+                        "level": 8,
+                        "max": 0
+                    },
+                    {
+                        "current": 0,
+                        "level": 9,
+                        "max": 0
+                    }
+                ],
+                "tempHp": 0
+            },
+            "side": "player"
+        },
+        {
+            "character": {
+                "abilities": {
+                    "charisma": 13,
+                    "constitution": 14,
+                    "dexterity": 10,
+                    "intelligence": 10,
+                    "strength": 14,
+                    "wisdom": 18
+                },
+                "class": "cleric",
+                "conditions": [],
+                "currentHp": 38,
+                "gold": 140,
+                "inventory": [
+                    {
+                        "armor": {
+                            "baseAc": 14,
+                            "category": "medium",
+                            "stealthDisadvantage": false,
+                            "strengthRequirement": 0
+                        },
+                        "description": "",
+                        "equipped": true,
+                        "name": "Breastplate",
+                        "quantity": 1,
+                        "shieldBonus": 0,
+                        "type": "armor",
+                        "weight": 20.0
+                    },
+                    {
+                        "description": "",
+                        "equipped": true,
+                        "name": "Shield",
+                        "quantity": 1,
+                        "shieldBonus": 2,
+                        "type": "shield",
+                        "weight": 6.0
+                    },
+                    {
+                        "description": "",
+                        "equipped": true,
+                        "name": "Warhammer",
+                        "quantity": 1,
+                        "shieldBonus": 0,
+                        "type": "weapon",
+                        "weapon": {
+                            "damage": "1d8",
+                            "damageType": "bludgeoning",
+                            "finesse": false,
+                            "ranged": false
+                        },
+                        "weight": 2.0
+                    },
+                    {
+                        "description": "Restores 2d4+2 HP",
+                        "equipped": false,
+                        "name": "Potion of Healing",
+                        "quantity": 3,
+                        "shieldBonus": 0,
+                        "type": "consumable",
+                        "weight": 0.5
+                    },
+                    {
+                        "description": "Burns for 1 hour",
+                        "equipped": false,
+                        "name": "Torch",
+                        "quantity": 3,
+                        "shieldBonus": 0,
+                        "type": "consumable",
+                        "weight": 1.0
+                    }
+                ],
+                "level": 5,
+                "miscAcBonus": 0,
+                "name": "Сестра Мира",
+                "perceptionProficient": true,
+                "spellSlots": [
+                    {
+                        "current": 4,
+                        "level": 1,
+                        "max": 4
+                    },
+                    {
+                        "current": 3,
+                        "level": 2,
+                        "max": 3
+                    },
+                    {
+                        "current": 2,
+                        "level": 3,
+                        "max": 2
+                    },
+                    {
+                        "current": 0,
+                        "level": 4,
+                        "max": 0
+                    },
+                    {
+                        "current": 0,
+                        "level": 5,
+                        "max": 0
+                    },
+                    {
+                        "current": 0,
+                        "level": 6,
+                        "max": 0
+                    },
+                    {
+                        "current": 0,
+                        "level": 7,
+                        "max": 0
+                    },
+                    {
+                        "current": 0,
+                        "level": 8,
+                        "max": 0
+                    },
+                    {
+                        "current": 0,
+                        "level": 9,
+                        "max": 0
+                    }
+                ],
+                "tempHp": 0
+            },
+            "side": "player"
+        },
+        {
+            "character": {
+                "abilities": {
+                    "charisma": 10,
+                    "constitution": 14,
+                    "dexterity": 18,
+                    "intelligence": 11,
+                    "strength": 12,
+                    "wisdom": 15
+                },
+                "class": "ranger",
+                "conditions": [],
+                "currentHp": 44,
+                "gold": 95,
+                "inventory": [
+                    {
+                        "armor": {
+                            "baseAc": 12,
+                            "category": "light",
+                            "stealthDisadvantage": false,
+                            "strengthRequirement": 0
+                        },
+                        "description": "",
+                        "equipped": true,
+                        "name": "Studded Leather",
+                        "quantity": 1,
+                        "shieldBonus": 0,
+                        "type": "armor",
+                        "weight": 13.0
+                    },
+                    {
+                        "description": "",
+                        "equipped": true,
+                        "name": "Longbow",
+                        "quantity": 1,
+                        "shieldBonus": 0,
+                        "type": "weapon",
+                        "weapon": {
+                            "damage": "1d8",
+                            "damageType": "piercing",
+                            "finesse": false,
+                            "ranged": true
+                        },
+                        "weight": 2.0
+                    },
+                    {
+                        "description": "",
+                        "equipped": true,
+                        "name": "Shortsword",
+                        "quantity": 1,
+                        "shieldBonus": 0,
+                        "type": "weapon",
+                        "weapon": {
+                            "damage": "1d6",
+                            "damageType": "piercing",
+                            "finesse": true,
+                            "ranged": false
+                        },
+                        "weight": 2.0
+                    },
+                    {
+                        "description": "",
+                        "equipped": false,
+                        "name": "Arrows (20)",
+                        "quantity": 2,
+                        "shieldBonus": 0,
+                        "type": "misc",
+                        "weight": 1.0
+                    },
+                    {
+                        "description": "",
+                        "equipped": false,
+                        "name": "Rope, hempen (50 ft)",
+                        "quantity": 1,
+                        "shieldBonus": 0,
+                        "type": "misc",
+                        "weight": 10.0
+                    }
+                ],
+                "level": 5,
+                "miscAcBonus": 0,
+                "name": "Каэль Тень",
+                "perceptionProficient": true,
+                "spellSlots": [
+                    {
+                        "current": 4,
+                        "level": 1,
+                        "max": 4
+                    },
+                    {
+                        "current": 2,
+                        "level": 2,
+                        "max": 2
+                    },
+                    {
+                        "current": 0,
+                        "level": 3,
+                        "max": 0
+                    },
+                    {
+                        "current": 0,
+                        "level": 4,
+                        "max": 0
+                    },
+                    {
+                        "current": 0,
+                        "level": 5,
+                        "max": 0
+                    },
+                    {
+                        "current": 0,
+                        "level": 6,
+                        "max": 0
+                    },
+                    {
+                        "current": 0,
+                        "level": 7,
+                        "max": 0
+                    },
+                    {
+                        "current": 0,
+                        "level": 8,
+                        "max": 0
+                    },
+                    {
+                        "current": 0,
+                        "level": 9,
+                        "max": 0
+                    }
+                ],
+                "tempHp": 0
+            },
+            "side": "player"
+        },
+        {
+            "character": {
+                "abilities": {
+                    "charisma": 18,
+                    "constitution": 12,
+                    "dexterity": 15,
+                    "intelligence": 13,
+                    "strength": 10,
+                    "wisdom": 11
+                },
+                "class": "bard",
+                "conditions": [
+                    "Poisoned"
+                ],
+                "currentHp": 27,
+                "gold": 210,
+                "inventory": [
+                    {
+                        "armor": {
+                            "baseAc": 11,
+                            "category": "light",
+                            "stealthDisadvantage": false,
+                            "strengthRequirement": 0
+                        },
+                        "description": "",
+                        "equipped": true,
+                        "name": "Leather Armor",
+                        "quantity": 1,
+                        "shieldBonus": 0,
+                        "type": "armor",
+                        "weight": 10.0
+                    },
+                    {
+                        "description": "",
+                        "equipped": true,
+                        "name": "Rapier",
+                        "quantity": 1,
+                        "shieldBonus": 0,
+                        "type": "weapon",
+                        "weapon": {
+                            "damage": "1d8",
+                            "damageType": "piercing",
+                            "finesse": true,
+                            "ranged": false
+                        },
+                        "weight": 2.0
+                    },
+                    {
+                        "description": "Искусный музыкальный инструмент для Вдохновения барда",
+                        "equipped": false,
+                        "name": "Лютня Серебряного Эха",
+                        "quantity": 1,
+                        "shieldBonus": 0,
+                        "type": "misc",
+                        "weight": 2.0
+                    },
+                    {
+                        "description": "Restores 2d4+2 HP",
+                        "equipped": false,
+                        "name": "Potion of Healing",
+                        "quantity": 1,
+                        "shieldBonus": 0,
+                        "type": "consumable",
+                        "weight": 0.5
+                    }
+                ],
+                "level": 5,
+                "miscAcBonus": 0,
+                "name": "Валериан",
+                "perceptionProficient": false,
+                "spellSlots": [
+                    {
+                        "current": 4,
+                        "level": 1,
+                        "max": 4
+                    },
+                    {
+                        "current": 3,
+                        "level": 2,
+                        "max": 3
+                    },
+                    {
+                        "current": 2,
+                        "level": 3,
+                        "max": 2
+                    },
+                    {
+                        "current": 0,
+                        "level": 4,
+                        "max": 0
+                    },
+                    {
+                        "current": 0,
+                        "level": 5,
+                        "max": 0
+                    },
+                    {
+                        "current": 0,
+                        "level": 6,
+                        "max": 0
+                    },
+                    {
+                        "current": 0,
+                        "level": 7,
+                        "max": 0
+                    },
+                    {
+                        "current": 0,
+                        "level": 8,
+                        "max": 0
+                    },
+                    {
+                        "current": 0,
+                        "level": 9,
+                        "max": 0
+                    }
+                ],
+                "tempHp": 0
+            },
+            "side": "player"
+        }
+    ],
+    "formatVersion": 1,
+    "type": "roster"
+}

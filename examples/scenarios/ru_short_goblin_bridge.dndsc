@@ -1,0 +1,418 @@
+{
+    "description": "Короткое приключение на 1–2 уровень: отряд сопровождает купеческую повозку через старый каменный мост, захваченный шайкой гоблинов. Подходит для быстрого знакомства с редактором и симулятором.",
+    "enemies": [
+        {
+            "abilities": {
+                "charisma": 8,
+                "constitution": 10,
+                "dexterity": 14,
+                "intelligence": 10,
+                "strength": 8,
+                "wisdom": 10
+            },
+            "ac": 13,
+            "class": "rogue",
+            "currentHp": 8,
+            "gold": 6,
+            "id": "goblin_scout",
+            "initiativeBonus": 2,
+            "inventory": [
+                {
+                    "armor": {
+                        "baseAc": 11,
+                        "category": "light",
+                        "stealthDisadvantage": false,
+                        "strengthRequirement": 0
+                    },
+                    "description": "",
+                    "equipped": true,
+                    "name": "Leather Armor",
+                    "quantity": 1,
+                    "shieldBonus": 0,
+                    "type": "armor",
+                    "weight": 10.0
+                },
+                {
+                    "description": "",
+                    "equipped": true,
+                    "name": "Shortbow",
+                    "quantity": 1,
+                    "shieldBonus": 0,
+                    "type": "weapon",
+                    "weapon": {
+                        "damage": "1d6",
+                        "damageType": "piercing",
+                        "finesse": false,
+                        "ranged": true
+                    },
+                    "weight": 2.0
+                },
+                {
+                    "description": "",
+                    "equipped": true,
+                    "name": "Dagger",
+                    "quantity": 1,
+                    "shieldBonus": 0,
+                    "type": "weapon",
+                    "weapon": {
+                        "damage": "1d4",
+                        "damageType": "piercing",
+                        "finesse": true,
+                        "ranged": false
+                    },
+                    "weight": 1.0
+                }
+            ],
+            "level": 1,
+            "maxHp": 8,
+            "name": "Гоблин-разведчик"
+        },
+        {
+            "abilities": {
+                "charisma": 10,
+                "constitution": 12,
+                "dexterity": 14,
+                "intelligence": 10,
+                "strength": 12,
+                "wisdom": 10
+            },
+            "ac": 16,
+            "class": "fighter",
+            "currentHp": 18,
+            "gold": 25,
+            "id": "goblin_boss",
+            "initiativeBonus": 2,
+            "inventory": [
+                {
+                    "armor": {
+                        "baseAc": 12,
+                        "category": "light",
+                        "stealthDisadvantage": false,
+                        "strengthRequirement": 0
+                    },
+                    "description": "",
+                    "equipped": true,
+                    "name": "Studded Leather",
+                    "quantity": 1,
+                    "shieldBonus": 0,
+                    "type": "armor",
+                    "weight": 13.0
+                },
+                {
+                    "description": "",
+                    "equipped": true,
+                    "name": "Shield",
+                    "quantity": 1,
+                    "shieldBonus": 2,
+                    "type": "shield",
+                    "weight": 6.0
+                },
+                {
+                    "description": "",
+                    "equipped": true,
+                    "name": "Shortsword",
+                    "quantity": 1,
+                    "shieldBonus": 0,
+                    "type": "weapon",
+                    "weapon": {
+                        "damage": "1d6",
+                        "damageType": "piercing",
+                        "finesse": true,
+                        "ranged": false
+                    },
+                    "weight": 2.0
+                }
+            ],
+            "level": 2,
+            "maxHp": 18,
+            "name": "Грыззл, главарь гоблинов"
+        }
+    ],
+    "formatVersion": 2,
+    "nodes": [
+        {
+            "check": {
+                "ability": "wisdom",
+                "dc": 12,
+                "skill": "Perception",
+                "type": "skill_check"
+            },
+            "id": "road",
+            "media": {
+                "art": "",
+                "map": ""
+            },
+            "next": "bridge_fork",
+            "position": {
+                "x": 0.0,
+                "y": 0.0
+            },
+            "situation": "Утренний туман стелется над ущельем. Старый каменный мост перегорожен поваленной телегой, а из кустов доносится тихий смех.\n\nЗаметка ДМ: при успешной проверке Восприятия герои замечают двух лучников за парапетом до начала боя.",
+            "skillCheck": {
+                "ability": "wisdom",
+                "dc": 12,
+                "skill": "Perception",
+                "type": "skill_check"
+            },
+            "summary": "Повозка купца приближается к ущелью; впереди видны следы засады.",
+            "title": "Туманный тракт",
+            "type": "story"
+        },
+        {
+            "check": null,
+            "choices": [
+                {
+                    "label": "Атаковать заставу в лоб",
+                    "target": "bridge_fight"
+                },
+                {
+                    "label": "Поторговаться или запугать главаря",
+                    "target": "parley"
+                },
+                {
+                    "label": "Спуститься к реке и обойти по броду",
+                    "target": "river_table"
+                }
+            ],
+            "id": "bridge_fork",
+            "media": {
+                "art": "",
+                "map": ""
+            },
+            "position": {
+                "x": 280.0,
+                "y": 0.0
+            },
+            "situation": "На парапете появляется гоблин с ржавым рогом и кричит: «Пятьдесят золотых за проезд, или оставите телегу нам!»",
+            "skillCheck": null,
+            "summary": "Три способа пересечь мост: бой, переговоры или обход по броду.",
+            "title": "Перекрёсток у моста",
+            "type": "choice"
+        },
+        {
+            "chance": 50,
+            "check": null,
+            "diceSides": 6,
+            "encounter": "bridge_fight",
+            "entries": [
+                {
+                    "label": "Сильное течение: спасбросок Ловкости, затем бой на мосту",
+                    "maxRoll": 2,
+                    "minRoll": 1,
+                    "target": "river_trap"
+                },
+                {
+                    "label": "Патруль разведчика у воды",
+                    "maxRoll": 4,
+                    "minRoll": 3,
+                    "target": "bridge_fight"
+                },
+                {
+                    "label": "Тихий обход прямо к лагерю главаря",
+                    "maxRoll": 6,
+                    "minRoll": 5,
+                    "target": "parley"
+                }
+            ],
+            "fallback": "parley",
+            "id": "river_table",
+            "media": {
+                "art": "",
+                "map": ""
+            },
+            "position": {
+                "x": 560.0,
+                "y": 360.0
+            },
+            "situation": "Каменистый спуск ведёт к холодной реке. Повозка здесь не пройдёт, но герои могут зайти гоблинам в тыл.",
+            "skillCheck": null,
+            "summary": "Бросок d6: течение, скрытный обход или засада разведчика.",
+            "title": "Скользкий брод",
+            "type": "random"
+        },
+        {
+            "check": {
+                "ability": "dexterity",
+                "dc": 12,
+                "skill": "",
+                "type": "saving_throw"
+            },
+            "id": "river_trap",
+            "media": {
+                "art": "",
+                "map": ""
+            },
+            "next": "bridge_fight",
+            "position": {
+                "x": 840.0,
+                "y": 360.0
+            },
+            "situation": "Под ногами обрушивается мокрый берег. Каждый герой проходит спасбросок Ловкости КС 12 (провал — 1d6 дробящего урона и шум привлекает гоблинов).",
+            "skillCheck": {
+                "ability": "dexterity",
+                "dc": 12,
+                "skill": "",
+                "type": "saving_throw"
+            },
+            "summary": "Опасный спуск по мокрым валунам.",
+            "title": "Сорвавшийся камень",
+            "type": "story"
+        },
+        {
+            "check": null,
+            "enemyIds": [
+                "goblin_boss",
+                "goblin_scout",
+                "goblin_scout"
+            ],
+            "id": "bridge_fight",
+            "loot": {
+                "gold": 45,
+                "items": [
+                    {
+                        "item": {
+                            "description": "Restores 2d4+2 HP",
+                            "equipped": false,
+                            "name": "Potion of Healing",
+                            "quantity": 2,
+                            "shieldBonus": 0,
+                            "type": "consumable",
+                            "weight": 0.5
+                        },
+                        "name": "Potion of Healing",
+                        "quantity": 2
+                    },
+                    {
+                        "item": {
+                            "description": "Старый бронзовый талисман; даёт преимущество на переговоры с караванщиками",
+                            "equipped": false,
+                            "name": "Амулет мостового стража",
+                            "quantity": 1,
+                            "shieldBonus": 0,
+                            "type": "misc",
+                            "weight": 0.3
+                        },
+                        "name": "Амулет мостового стража",
+                        "quantity": 1
+                    }
+                ]
+            },
+            "media": {
+                "art": "",
+                "map": ""
+            },
+            "next": "ending_victory",
+            "position": {
+                "x": 560.0,
+                "y": 0.0
+            },
+            "situation": "Гоблины переворачивают бочки с маслом и бросаются в атаку! Узкий мост мешает окружить врагов, но парапет даёт полуукрытие (+2 КД).",
+            "skillCheck": null,
+            "summary": "Бой с Грыззлом и двумя разведчиками на узком мосту.",
+            "title": "Схватка на мосту",
+            "type": "story"
+        },
+        {
+            "check": {
+                "ability": "charisma",
+                "dc": 13,
+                "skill": "Persuasion",
+                "type": "skill_check"
+            },
+            "id": "parley",
+            "loot": {
+                "gold": 20,
+                "items": [
+                    {
+                        "item": {
+                            "description": "Старый бронзовый талисман; даёт преимущество на переговоры с караванщиками",
+                            "equipped": false,
+                            "name": "Амулет мостового стража",
+                            "quantity": 1,
+                            "shieldBonus": 0,
+                            "type": "misc",
+                            "weight": 0.3
+                        },
+                        "name": "Амулет мостового стража",
+                        "quantity": 1
+                    }
+                ]
+            },
+            "media": {
+                "art": "",
+                "map": ""
+            },
+            "next": "ending_peaceful",
+            "position": {
+                "x": 560.0,
+                "y": 180.0
+            },
+            "situation": "Грыззл косится на оружие героев и явно не горит желанием умирать за чужую телегу.\n\nУспех КС 13: гоблины отступают за 10 зм (или бесплатно при запугивании). Провал — переходите в «Схватку на мосту» принудительным переходом.",
+            "skillCheck": {
+                "ability": "charisma",
+                "dc": 13,
+                "skill": "Persuasion",
+                "type": "skill_check"
+            },
+            "summary": "Проверка Харизмы: снизить выкуп или убедить гоблинов уйти.",
+            "title": "Переговоры с Грыззлом",
+            "type": "story"
+        },
+        {
+            "check": null,
+            "id": "ending_victory",
+            "loot": {
+                "gold": 60,
+                "items": [
+                    {
+                        "item": {
+                            "description": "Food for one day",
+                            "equipped": false,
+                            "name": "Rations (1 day)",
+                            "quantity": 4,
+                            "shieldBonus": 0,
+                            "type": "consumable",
+                            "weight": 2.0
+                        },
+                        "name": "Rations (1 day)",
+                        "quantity": 4
+                    }
+                ]
+            },
+            "media": {
+                "art": "",
+                "map": ""
+            },
+            "next": "",
+            "position": {
+                "x": 840.0,
+                "y": 0.0
+            },
+            "situation": "Оставшиеся гоблины разбегаются по лесу. Купец вручает обещанную плату и советует героям наведаться в гильдию города — там ищут надёжных бойцов.",
+            "skillCheck": null,
+            "summary": "Мост очищен, купец щедро благодарит героев.",
+            "title": "Финал: Дорога открыта",
+            "type": "story"
+        },
+        {
+            "check": null,
+            "id": "ending_peaceful",
+            "media": {
+                "art": "",
+                "map": ""
+            },
+            "next": "",
+            "position": {
+                "x": 840.0,
+                "y": 180.0
+            },
+            "situation": "Грыззл убирает баррикаду и, ухмыляясь, бросает на прощание: «На севере, у пепельной башни, люди в красных плащах платят куда больше».",
+            "skillCheck": null,
+            "summary": "Повозка пересекает мост без боя; гоблины делятся слухом о руинах.",
+            "title": "Финал: Без единой капли крови",
+            "type": "story"
+        }
+    ],
+    "startNode": "road",
+    "title": "Мост гоблинов"
+}

@@ -1,0 +1,956 @@
+{
+    "description": "A full-scale level 5-7 nonlinear nautical mystery. During the solstice low tide, an ancient brass observatory rises from the reef. Features 3 infiltration routes, 2 random tables (d12 & d6), 6 unique foes, magic loot, and 3 endings.",
+    "enemies": [
+        {
+            "abilities": {
+                "charisma": 8,
+                "constitution": 14,
+                "dexterity": 12,
+                "intelligence": 8,
+                "strength": 15,
+                "wisdom": 10
+            },
+            "ac": 17,
+            "class": "fighter",
+            "currentHp": 36,
+            "gold": 25,
+            "id": "drowned_marauder",
+            "initiativeBonus": 1,
+            "inventory": [
+                {
+                    "armor": {
+                        "baseAc": 14,
+                        "category": "medium",
+                        "stealthDisadvantage": true,
+                        "strengthRequirement": 0
+                    },
+                    "description": "",
+                    "equipped": true,
+                    "name": "Scale Mail",
+                    "quantity": 1,
+                    "shieldBonus": 0,
+                    "type": "armor",
+                    "weight": 45.0
+                },
+                {
+                    "description": "",
+                    "equipped": true,
+                    "name": "Shield",
+                    "quantity": 1,
+                    "shieldBonus": 2,
+                    "type": "shield",
+                    "weight": 6.0
+                },
+                {
+                    "description": "",
+                    "equipped": true,
+                    "name": "Longsword",
+                    "quantity": 1,
+                    "shieldBonus": 0,
+                    "type": "weapon",
+                    "weapon": {
+                        "damage": "1d8",
+                        "damageType": "slashing",
+                        "finesse": false,
+                        "ranged": false
+                    },
+                    "weight": 3.0
+                }
+            ],
+            "level": 4,
+            "maxHp": 36,
+            "name": "Drowned Marauder"
+        },
+        {
+            "abilities": {
+                "charisma": 12,
+                "constitution": 13,
+                "dexterity": 12,
+                "intelligence": 12,
+                "strength": 10,
+                "wisdom": 16
+            },
+            "ac": 14,
+            "class": "cleric",
+            "currentHp": 27,
+            "gold": 35,
+            "id": "tide_acolyte",
+            "initiativeBonus": 1,
+            "inventory": [
+                {
+                    "armor": {
+                        "baseAc": 13,
+                        "category": "medium",
+                        "stealthDisadvantage": false,
+                        "strengthRequirement": 0
+                    },
+                    "description": "",
+                    "equipped": true,
+                    "name": "Chain Shirt",
+                    "quantity": 1,
+                    "shieldBonus": 0,
+                    "type": "armor",
+                    "weight": 20.0
+                },
+                {
+                    "description": "",
+                    "equipped": true,
+                    "name": "Quarterstaff",
+                    "quantity": 1,
+                    "shieldBonus": 0,
+                    "type": "weapon",
+                    "weapon": {
+                        "damage": "1d6",
+                        "damageType": "bludgeoning",
+                        "finesse": false,
+                        "ranged": false
+                    },
+                    "weight": 4.0
+                }
+            ],
+            "level": 4,
+            "maxHp": 27,
+            "name": "Tidecaller Acolyte"
+        },
+        {
+            "abilities": {
+                "charisma": 5,
+                "constitution": 18,
+                "dexterity": 8,
+                "intelligence": 5,
+                "strength": 18,
+                "wisdom": 10
+            },
+            "ac": 13,
+            "class": "barbarian",
+            "currentHp": 60,
+            "gold": 0,
+            "id": "coral_construct",
+            "initiativeBonus": -1,
+            "inventory": [
+                {
+                    "description": "",
+                    "equipped": true,
+                    "name": "Warhammer",
+                    "quantity": 1,
+                    "shieldBonus": 0,
+                    "type": "weapon",
+                    "weapon": {
+                        "damage": "1d8",
+                        "damageType": "bludgeoning",
+                        "finesse": false,
+                        "ranged": false
+                    },
+                    "weight": 2.0
+                }
+            ],
+            "level": 5,
+            "maxHp": 60,
+            "name": "Coral Golem"
+        },
+        {
+            "abilities": {
+                "charisma": 8,
+                "constitution": 14,
+                "dexterity": 18,
+                "intelligence": 10,
+                "strength": 12,
+                "wisdom": 14
+            },
+            "ac": 16,
+            "class": "rogue",
+            "currentHp": 38,
+            "gold": 45,
+            "id": "abyssal_stalker",
+            "initiativeBonus": 4,
+            "inventory": [
+                {
+                    "armor": {
+                        "baseAc": 12,
+                        "category": "light",
+                        "stealthDisadvantage": false,
+                        "strengthRequirement": 0
+                    },
+                    "description": "",
+                    "equipped": true,
+                    "name": "Studded Leather",
+                    "quantity": 1,
+                    "shieldBonus": 0,
+                    "type": "armor",
+                    "weight": 13.0
+                },
+                {
+                    "description": "",
+                    "equipped": true,
+                    "name": "Dagger",
+                    "quantity": 1,
+                    "shieldBonus": 0,
+                    "type": "weapon",
+                    "weapon": {
+                        "damage": "1d4",
+                        "damageType": "piercing",
+                        "finesse": true,
+                        "ranged": false
+                    },
+                    "weight": 1.0
+                },
+                {
+                    "description": "",
+                    "equipped": true,
+                    "name": "Shortbow",
+                    "quantity": 1,
+                    "shieldBonus": 0,
+                    "type": "weapon",
+                    "weapon": {
+                        "damage": "1d6",
+                        "damageType": "piercing",
+                        "finesse": false,
+                        "ranged": true
+                    },
+                    "weight": 2.0
+                }
+            ],
+            "level": 5,
+            "maxHp": 38,
+            "name": "Abyssal Stalker"
+        },
+        {
+            "abilities": {
+                "charisma": 10,
+                "constitution": 16,
+                "dexterity": 12,
+                "intelligence": 10,
+                "strength": 16,
+                "wisdom": 12
+            },
+            "ac": 18,
+            "class": "paladin",
+            "currentHp": 49,
+            "gold": 0,
+            "id": "clockwork_sentinel",
+            "initiativeBonus": 1,
+            "inventory": [
+                {
+                    "armor": {
+                        "baseAc": 18,
+                        "category": "heavy",
+                        "stealthDisadvantage": true,
+                        "strengthRequirement": 15
+                    },
+                    "description": "",
+                    "equipped": true,
+                    "name": "Plate",
+                    "quantity": 1,
+                    "shieldBonus": 0,
+                    "type": "armor",
+                    "weight": 65.0
+                },
+                {
+                    "description": "",
+                    "equipped": true,
+                    "name": "Longsword",
+                    "quantity": 1,
+                    "shieldBonus": 0,
+                    "type": "weapon",
+                    "weapon": {
+                        "damage": "1d8",
+                        "damageType": "slashing",
+                        "finesse": false,
+                        "ranged": false
+                    },
+                    "weight": 3.0
+                }
+            ],
+            "level": 5,
+            "maxHp": 49,
+            "name": "Clockwork Sentinel"
+        },
+        {
+            "abilities": {
+                "charisma": 19,
+                "constitution": 14,
+                "dexterity": 14,
+                "intelligence": 16,
+                "strength": 10,
+                "wisdom": 14
+            },
+            "ac": 12,
+            "class": "sorcerer",
+            "currentHp": 44,
+            "gold": 220,
+            "id": "astronomer_vaelis",
+            "initiativeBonus": 2,
+            "inventory": [
+                {
+                    "description": "",
+                    "equipped": true,
+                    "name": "Quarterstaff",
+                    "quantity": 1,
+                    "shieldBonus": 0,
+                    "type": "weapon",
+                    "weapon": {
+                        "damage": "1d6",
+                        "damageType": "bludgeoning",
+                        "finesse": false,
+                        "ranged": false
+                    },
+                    "weight": 4.0
+                },
+                {
+                    "description": "Gleaming meteoric blade; deals +1d4 radiant damage to constructs and aberrations",
+                    "equipped": true,
+                    "name": "Starforged Rapier",
+                    "quantity": 1,
+                    "shieldBonus": 0,
+                    "type": "weapon",
+                    "weapon": {
+                        "damage": "1d8+1",
+                        "damageType": "piercing",
+                        "finesse": true,
+                        "ranged": false
+                    },
+                    "weight": 2.0
+                }
+            ],
+            "level": 7,
+            "maxHp": 44,
+            "name": "Astronomer Vaelis"
+        }
+    ],
+    "formatVersion": 2,
+    "nodes": [
+        {
+            "check": {
+                "ability": "wisdom",
+                "dc": 14,
+                "skill": "Perception",
+                "type": "skill_check"
+            },
+            "id": "reef_anchor",
+            "media": {
+                "art": "",
+                "map": ""
+            },
+            "next": "entry_fork",
+            "position": {
+                "x": 0.0,
+                "y": 0.0
+            },
+            "situation": "As the solstice tide recedes, barnacle-crusted domes emerge from the churning surf. The party has four hours before the sea reclaims the ruin.\n\nPerception DC 14 reveals signal lanterns blinking from the upper balcony and a smuggler skiff tethered near a sluice gate.",
+            "skillCheck": {
+                "ability": "wisdom",
+                "dc": 14,
+                "skill": "Perception",
+                "type": "skill_check"
+            },
+            "summary": "The brass dome of the Sunken Observatory breaks above the waves.",
+            "title": "Low Tide at Glass Reef",
+            "type": "story"
+        },
+        {
+            "check": null,
+            "choices": [
+                {
+                    "label": "Swim through the submerged aqueduct",
+                    "target": "aqueduct"
+                },
+                {
+                    "label": "Rappel down the shattered skylight",
+                    "target": "skylight_descent"
+                },
+                {
+                    "label": "Hail the smuggler skiff at the sluice gate",
+                    "target": "smuggler_parley"
+                }
+            ],
+            "id": "entry_fork",
+            "media": {
+                "art": "",
+                "map": ""
+            },
+            "position": {
+                "x": 280.0,
+                "y": 0.0
+            },
+            "situation": "Salt spray whips across the deck as the party picks its approach.",
+            "skillCheck": null,
+            "summary": "Choose how to enter: flooded aqueduct, cliffside descent, or smuggler parley.",
+            "title": "Breaching the Dome",
+            "type": "choice"
+        },
+        {
+            "check": {
+                "ability": "strength",
+                "dc": 14,
+                "skill": "",
+                "type": "saving_throw"
+            },
+            "id": "aqueduct",
+            "loot": {
+                "gold": 50,
+                "items": [
+                    {
+                        "item": {
+                            "description": "Once per short rest, create a 15-ft cloud of sea mist as a bonus action",
+                            "equipped": false,
+                            "name": "Cloak of Salt Mist",
+                            "quantity": 1,
+                            "shieldBonus": 0,
+                            "type": "misc",
+                            "weight": 1.5
+                        },
+                        "name": "Cloak of Salt Mist",
+                        "quantity": 1
+                    },
+                    {
+                        "item": {
+                            "description": "Restores 2d4+2 HP",
+                            "equipped": false,
+                            "name": "Potion of Healing",
+                            "quantity": 2,
+                            "shieldBonus": 0,
+                            "type": "consumable",
+                            "weight": 0.5
+                        },
+                        "name": "Potion of Healing",
+                        "quantity": 2
+                    }
+                ]
+            },
+            "media": {
+                "art": "",
+                "map": ""
+            },
+            "next": "tidal_currents",
+            "position": {
+                "x": 560.0,
+                "y": 0.0
+            },
+            "situation": "Bioluminescent algae lights the marble tunnel. Each hero makes a DC 14 Strength saving throw against the surge (failure: 1d8 bludgeoning damage and Exhaustion). Wedged behind a brass grate lies a waterproof satchel.",
+            "skillCheck": {
+                "ability": "strength",
+                "dc": 14,
+                "skill": "",
+                "type": "saving_throw"
+            },
+            "summary": "Strong undertow; Strength saving throw and a hidden supply chest.",
+            "title": "Submerged Aqueduct",
+            "type": "story"
+        },
+        {
+            "check": {
+                "ability": "strength",
+                "dc": 14,
+                "skill": "Athletics",
+                "type": "skill_check"
+            },
+            "enemyIds": [
+                "abyssal_stalker",
+                "drowned_marauder"
+            ],
+            "id": "skylight_descent",
+            "loot": {
+                "gold": 70,
+                "items": [
+                    {
+                        "item": {
+                            "description": "",
+                            "equipped": false,
+                            "name": "Rope, hempen (50 ft)",
+                            "quantity": 1,
+                            "shieldBonus": 0,
+                            "type": "misc",
+                            "weight": 10.0
+                        },
+                        "name": "Rope, hempen (50 ft)",
+                        "quantity": 1
+                    }
+                ]
+            },
+            "media": {
+                "art": "",
+                "map": ""
+            },
+            "next": "tidal_currents",
+            "position": {
+                "x": 560.0,
+                "y": 180.0
+            },
+            "situation": "Ropes groan over jagged glass frames. Success on Athletics DC 14 lets the heroes drop silently behind an Abyssal Stalker perched on the catwalk.",
+            "skillCheck": {
+                "ability": "strength",
+                "dc": 14,
+                "skill": "Athletics",
+                "type": "skill_check"
+            },
+            "summary": "Climb down broken brass ribs above an Abyssal Stalker's perch.",
+            "title": "Shattered Skylight",
+            "type": "story"
+        },
+        {
+            "check": {
+                "ability": "wisdom",
+                "dc": 15,
+                "skill": "Insight",
+                "type": "skill_check"
+            },
+            "id": "smuggler_parley",
+            "loot": {
+                "gold": 40,
+                "items": [
+                    {
+                        "item": {
+                            "description": "Lets the bearer see through heavy fog and murky water up to 120 ft",
+                            "equipped": false,
+                            "name": "Tideglass Spyglass",
+                            "quantity": 1,
+                            "shieldBonus": 0,
+                            "type": "misc",
+                            "weight": 1.0
+                        },
+                        "name": "Tideglass Spyglass",
+                        "quantity": 1
+                    }
+                ]
+            },
+            "media": {
+                "art": "",
+                "map": ""
+            },
+            "next": "tidal_currents",
+            "position": {
+                "x": 560.0,
+                "y": 360.0
+            },
+            "situation": "A cloaked captain aims a crossbow from the skiff. Insight or Persuasion DC 15 uncovers that Astronomer Vaelis locked the outer floodgates and plans to summon a Leviathan beacon.\n\nOn failure, move into combat against the gate crew.",
+            "skillCheck": {
+                "ability": "wisdom",
+                "dc": 15,
+                "skill": "Insight",
+                "type": "skill_check"
+            },
+            "summary": "Negotiate with a nervous Tidecaller smuggler for safe passage and intel.",
+            "title": "Sluice Gate Parley",
+            "type": "story"
+        },
+        {
+            "chance": 50,
+            "check": null,
+            "diceSides": 12,
+            "encounter": "brine_clash",
+            "entries": [
+                {
+                    "label": "Coral Golem and Marauders emerge from the brine",
+                    "maxRoll": 4,
+                    "minRoll": 1,
+                    "target": "brine_clash"
+                },
+                {
+                    "label": "Clockwork Vault opens during a pressure drop",
+                    "maxRoll": 8,
+                    "minRoll": 5,
+                    "target": "chart_vault"
+                },
+                {
+                    "label": "Uncontested passage to the Astrolabe Gallery",
+                    "maxRoll": 12,
+                    "minRoll": 9,
+                    "target": "astrolabe_gallery"
+                }
+            ],
+            "fallback": "chart_vault",
+            "id": "tidal_currents",
+            "media": {
+                "art": "",
+                "map": ""
+            },
+            "position": {
+                "x": 840.0,
+                "y": 0.0
+            },
+            "situation": "Water pours down brass conduits while heavy gears grind in the walls. Roll d12 to see what intercepts the party.",
+            "skillCheck": null,
+            "summary": "Roll d12 as the lower rings flood and ancient mechanisms awaken.",
+            "title": "Hall of Tides (d12)",
+            "type": "random"
+        },
+        {
+            "check": null,
+            "enemyIds": [
+                "coral_construct",
+                "tide_acolyte",
+                "drowned_marauder"
+            ],
+            "id": "brine_clash",
+            "loot": {
+                "gold": 120,
+                "items": [
+                    {
+                        "item": {
+                            "description": "Restores 2d4+2 HP",
+                            "equipped": false,
+                            "name": "Potion of Healing",
+                            "quantity": 2,
+                            "shieldBonus": 0,
+                            "type": "consumable",
+                            "weight": 0.5
+                        },
+                        "name": "Potion of Healing",
+                        "quantity": 2
+                    }
+                ]
+            },
+            "media": {
+                "art": "",
+                "map": ""
+            },
+            "next": "orrery_fork",
+            "position": {
+                "x": 1120.0,
+                "y": 0.0
+            },
+            "situation": "Knee-deep water counts as difficult terrain. A towering Coral Golem slams the floor while Tidecaller Acolytes chant from dry ledges.",
+            "skillCheck": null,
+            "summary": "Tactical battle in waist-deep water against Coral Golem and Tidecallers.",
+            "title": "The Flooded Rotunda",
+            "type": "story"
+        },
+        {
+            "check": {
+                "ability": "dexterity",
+                "dc": 15,
+                "skill": "Sleight of Hand",
+                "type": "skill_check"
+            },
+            "enemyIds": [
+                "clockwork_sentinel"
+            ],
+            "id": "chart_vault",
+            "loot": {
+                "gold": 140,
+                "items": [
+                    {
+                        "item": {
+                            "description": "Lets the bearer see through heavy fog and murky water up to 120 ft",
+                            "equipped": false,
+                            "name": "Tideglass Spyglass",
+                            "quantity": 1,
+                            "shieldBonus": 0,
+                            "type": "misc",
+                            "weight": 1.0
+                        },
+                        "name": "Tideglass Spyglass",
+                        "quantity": 1
+                    },
+                    {
+                        "item": {
+                            "description": "Restores 2d4+2 HP",
+                            "equipped": false,
+                            "name": "Potion of Healing",
+                            "quantity": 1,
+                            "shieldBonus": 0,
+                            "type": "consumable",
+                            "weight": 0.5
+                        },
+                        "name": "Potion of Healing",
+                        "quantity": 1
+                    }
+                ]
+            },
+            "media": {
+                "art": "",
+                "map": ""
+            },
+            "next": "orrery_fork",
+            "position": {
+                "x": 1120.0,
+                "y": 180.0
+            },
+            "situation": "Golden star plates rotate silently behind a velvet cord. Unless bypassed with Sleight of Hand DC 15, a Clockwork Sentinel activates to defend the calibration key.",
+            "skillCheck": {
+                "ability": "dexterity",
+                "dc": 15,
+                "skill": "Sleight of Hand",
+                "type": "skill_check"
+            },
+            "summary": "Clockwork Sentinel guards star maps and calibration keys.",
+            "title": "The Brass Chart Vault",
+            "type": "story"
+        },
+        {
+            "check": {
+                "ability": "intelligence",
+                "dc": 15,
+                "skill": "Arcana",
+                "type": "skill_check"
+            },
+            "id": "astrolabe_gallery",
+            "loot": {
+                "gold": 80,
+                "items": [
+                    {
+                        "item": {
+                            "description": "Once per short rest, create a 15-ft cloud of sea mist as a bonus action",
+                            "equipped": false,
+                            "name": "Cloak of Salt Mist",
+                            "quantity": 1,
+                            "shieldBonus": 0,
+                            "type": "misc",
+                            "weight": 1.5
+                        },
+                        "name": "Cloak of Salt Mist",
+                        "quantity": 1
+                    }
+                ]
+            },
+            "media": {
+                "art": "",
+                "map": ""
+            },
+            "next": "orrery_fork",
+            "position": {
+                "x": 1120.0,
+                "y": 360.0
+            },
+            "situation": "Prisms scatter moonlight across constellations etched into the floor. Arcana DC 15 teaches the heroes how to realign the Grand Orrery safely without triggering a feedback blast.",
+            "skillCheck": {
+                "ability": "intelligence",
+                "dc": 15,
+                "skill": "Arcana",
+                "type": "skill_check"
+            },
+            "summary": "Arcana check reveals how to reverse Vaelis's astral lens.",
+            "title": "Astrolabe Gallery",
+            "type": "story"
+        },
+        {
+            "check": null,
+            "choices": [
+                {
+                    "label": "Sabotage the astral lens conduit (roll d6)",
+                    "target": "lens_random"
+                },
+                {
+                    "label": "Ascend straight to the Grand Orrery",
+                    "target": "boss_orrery"
+                }
+            ],
+            "id": "orrery_fork",
+            "media": {
+                "art": "",
+                "map": ""
+            },
+            "position": {
+                "x": 1400.0,
+                "y": 0.0
+            },
+            "situation": "Humming violet beams converge in the glass ceiling above. A glowing brass conduit runs right beside the staircase.",
+            "skillCheck": null,
+            "summary": "Tamper with the astral lens conduit or climb directly to Vaelis's chamber.",
+            "title": "Below the Grand Orrery",
+            "type": "choice"
+        },
+        {
+            "chance": 50,
+            "check": null,
+            "diceSides": 6,
+            "encounter": "boss_orrery",
+            "entries": [
+                {
+                    "label": "Arcane Shockwave: DC 15 Intelligence save or 2d8 psychic damage",
+                    "maxRoll": 2,
+                    "minRoll": 1,
+                    "target": "boss_orrery"
+                },
+                {
+                    "label": "Lens dimmed: Clockwork Sentinel shuts down before combat",
+                    "maxRoll": 5,
+                    "minRoll": 3,
+                    "target": "boss_orrery"
+                },
+                {
+                    "label": "Starlight surge heals each hero for 2d6 HP",
+                    "maxRoll": 6,
+                    "minRoll": 6,
+                    "target": "boss_orrery"
+                }
+            ],
+            "fallback": "boss_orrery",
+            "id": "lens_random",
+            "media": {
+                "art": "",
+                "map": ""
+            },
+            "position": {
+                "x": 1680.0,
+                "y": 0.0
+            },
+            "situation": "Mirrors shriek as the heroes jam the brass gears. Roll d6!",
+            "skillCheck": null,
+            "summary": "Roll d6 for unpredictable arcane feedback before the boss fight.",
+            "title": "Astral Lens Malfunction (d6)",
+            "type": "random"
+        },
+        {
+            "check": {
+                "ability": "constitution",
+                "dc": 15,
+                "skill": "",
+                "type": "saving_throw"
+            },
+            "enemyIds": [
+                "astronomer_vaelis",
+                "clockwork_sentinel",
+                "abyssal_stalker"
+            ],
+            "id": "boss_orrery",
+            "loot": {
+                "gold": 420,
+                "items": [
+                    {
+                        "item": {
+                            "description": "Gleaming meteoric blade; deals +1d4 radiant damage to constructs and aberrations",
+                            "equipped": false,
+                            "name": "Starforged Rapier",
+                            "quantity": 1,
+                            "shieldBonus": 0,
+                            "type": "weapon",
+                            "weapon": {
+                                "damage": "1d8+1",
+                                "damageType": "piercing",
+                                "finesse": true,
+                                "ranged": false
+                            },
+                            "weight": 2.0
+                        },
+                        "name": "Starforged Rapier",
+                        "quantity": 1
+                    },
+                    {
+                        "item": {
+                            "description": "Restores 2d4+2 HP",
+                            "equipped": false,
+                            "name": "Potion of Healing",
+                            "quantity": 3,
+                            "shieldBonus": 0,
+                            "type": "consumable",
+                            "weight": 0.5
+                        },
+                        "name": "Potion of Healing",
+                        "quantity": 3
+                    }
+                ]
+            },
+            "media": {
+                "art": "",
+                "map": ""
+            },
+            "next": "finale_fork",
+            "position": {
+                "x": 1680.0,
+                "y": 180.0
+            },
+            "situation": "Spinning brass planets cast dizzying shadows across the dome. Astronomer Vaelis raises his staff as sea water surges against the cracked glass: «Let the deep stars answer!»\n\nDM note: Constitution save DC 15 when the Star Core pulses at the start of round 2.",
+            "skillCheck": {
+                "ability": "constitution",
+                "dc": 15,
+                "skill": "",
+                "type": "saving_throw"
+            },
+            "summary": "Climax against Astronomer Vaelis, a Clockwork Sentinel, and an Abyssal Stalker.",
+            "title": "The Grand Orrery",
+            "type": "story"
+        },
+        {
+            "check": null,
+            "choices": [
+                {
+                    "label": "Realign the Orrery to seal the deep beacon forever",
+                    "target": "end_realigned"
+                },
+                {
+                    "label": "Shatter the Star Core and claim its shards",
+                    "target": "end_shattered"
+                },
+                {
+                    "label": "Sound the retreat before the dome collapses",
+                    "target": "end_escaped"
+                }
+            ],
+            "id": "finale_fork",
+            "media": {
+                "art": "",
+                "map": ""
+            },
+            "position": {
+                "x": 1960.0,
+                "y": 0.0
+            },
+            "situation": "With Vaelis defeated, the Star Core spins wildly while green ocean water floods the lower stairs.",
+            "skillCheck": null,
+            "summary": "Three endings as seawater begins pouring through the cracked dome.",
+            "title": "The Rising Tide",
+            "type": "choice"
+        },
+        {
+            "check": null,
+            "id": "end_realigned",
+            "loot": {
+                "gold": 600,
+                "items": []
+            },
+            "media": {
+                "art": "",
+                "map": ""
+            },
+            "next": "",
+            "position": {
+                "x": 2240.0,
+                "y": 0.0
+            },
+            "situation": "Golden light stabilizes the dome long enough for a safe exit. Coastal trade routes are safe once more, and the Navigators' Guild pays a royal bounty.",
+            "skillCheck": null,
+            "summary": "The beacon is sealed cleanly; the harbor guild honors the Vanguard.",
+            "title": "Ending: Stars in Harmony",
+            "type": "story"
+        },
+        {
+            "check": null,
+            "id": "end_shattered",
+            "media": {
+                "art": "",
+                "map": ""
+            },
+            "next": "",
+            "position": {
+                "x": 2240.0,
+                "y": 180.0
+            },
+            "situation": "Each hero pockets a glowing star-shard humming with wild magic — though beneath the waves, something vast just opened its eyes.",
+            "skillCheck": null,
+            "summary": "The core explodes into priceless star-metal fragments, awakening distant echoes.",
+            "title": "Ending: Shards of the Deep",
+            "type": "story"
+        },
+        {
+            "check": null,
+            "id": "end_escaped",
+            "media": {
+                "art": "",
+                "map": ""
+            },
+            "next": "",
+            "position": {
+                "x": 2240.0,
+                "y": 360.0
+            },
+            "situation": "The party leaps onto the skiff just as the brass dome disappears in a whirlpool of foam. Alive, richer, and ready for the next voyage.",
+            "skillCheck": null,
+            "summary": "The observatory sinks back beneath the waves until the next solstice.",
+            "title": "Ending: Outrunning the Tide",
+            "type": "story"
+        }
+    ],
+    "startNode": "reef_anchor",
+    "title": "The Sunken Observatory"
+}

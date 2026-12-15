@@ -1,0 +1,979 @@
+{
+    "description": "Крупное нелинейное приключение для партии 4–6 уровня. Культ Пепельного Пламени готовит ритуал в заброшенной горной крепости. Три пути проникновения, две таблицы случайных событий, 6 уникальных врагов в бестиарии и 3 финала.",
+    "enemies": [
+        {
+            "abilities": {
+                "charisma": 15,
+                "constitution": 12,
+                "dexterity": 12,
+                "intelligence": 11,
+                "strength": 10,
+                "wisdom": 10
+            },
+            "ac": 12,
+            "class": "warlock",
+            "currentHp": 21,
+            "gold": 15,
+            "id": "ash_cultist",
+            "initiativeBonus": 1,
+            "inventory": [
+                {
+                    "armor": {
+                        "baseAc": 11,
+                        "category": "light",
+                        "stealthDisadvantage": false,
+                        "strengthRequirement": 0
+                    },
+                    "description": "",
+                    "equipped": true,
+                    "name": "Leather Armor",
+                    "quantity": 1,
+                    "shieldBonus": 0,
+                    "type": "armor",
+                    "weight": 10.0
+                },
+                {
+                    "description": "",
+                    "equipped": true,
+                    "name": "Dagger",
+                    "quantity": 1,
+                    "shieldBonus": 0,
+                    "type": "weapon",
+                    "weapon": {
+                        "damage": "1d4",
+                        "damageType": "piercing",
+                        "finesse": true,
+                        "ranged": false
+                    },
+                    "weight": 1.0
+                }
+            ],
+            "level": 3,
+            "maxHp": 21,
+            "name": "Культист Пепла"
+        },
+        {
+            "abilities": {
+                "charisma": 14,
+                "constitution": 14,
+                "dexterity": 10,
+                "intelligence": 10,
+                "strength": 16,
+                "wisdom": 12
+            },
+            "ac": 17,
+            "class": "paladin",
+            "currentHp": 36,
+            "gold": 35,
+            "id": "ash_knight",
+            "initiativeBonus": 0,
+            "inventory": [
+                {
+                    "armor": {
+                        "baseAc": 15,
+                        "category": "medium",
+                        "stealthDisadvantage": true,
+                        "strengthRequirement": 0
+                    },
+                    "description": "",
+                    "equipped": true,
+                    "name": "Half Plate",
+                    "quantity": 1,
+                    "shieldBonus": 0,
+                    "type": "armor",
+                    "weight": 40.0
+                },
+                {
+                    "description": "",
+                    "equipped": true,
+                    "name": "Shield",
+                    "quantity": 1,
+                    "shieldBonus": 2,
+                    "type": "shield",
+                    "weight": 6.0
+                },
+                {
+                    "description": "",
+                    "equipped": true,
+                    "name": "Longsword",
+                    "quantity": 1,
+                    "shieldBonus": 0,
+                    "type": "weapon",
+                    "weapon": {
+                        "damage": "1d8",
+                        "damageType": "slashing",
+                        "finesse": false,
+                        "ranged": false
+                    },
+                    "weight": 3.0
+                }
+            ],
+            "level": 4,
+            "maxHp": 36,
+            "name": "Пепельный рыцарь"
+        },
+        {
+            "abilities": {
+                "charisma": 10,
+                "constitution": 12,
+                "dexterity": 18,
+                "intelligence": 12,
+                "strength": 10,
+                "wisdom": 12
+            },
+            "ac": 16,
+            "class": "rogue",
+            "currentHp": 27,
+            "gold": 40,
+            "id": "shadow_assassin",
+            "initiativeBonus": 4,
+            "inventory": [
+                {
+                    "armor": {
+                        "baseAc": 12,
+                        "category": "light",
+                        "stealthDisadvantage": false,
+                        "strengthRequirement": 0
+                    },
+                    "description": "",
+                    "equipped": true,
+                    "name": "Studded Leather",
+                    "quantity": 1,
+                    "shieldBonus": 0,
+                    "type": "armor",
+                    "weight": 13.0
+                },
+                {
+                    "description": "",
+                    "equipped": true,
+                    "name": "Rapier",
+                    "quantity": 1,
+                    "shieldBonus": 0,
+                    "type": "weapon",
+                    "weapon": {
+                        "damage": "1d8",
+                        "damageType": "piercing",
+                        "finesse": true,
+                        "ranged": false
+                    },
+                    "weight": 2.0
+                },
+                {
+                    "description": "",
+                    "equipped": true,
+                    "name": "Shortbow",
+                    "quantity": 1,
+                    "shieldBonus": 0,
+                    "type": "weapon",
+                    "weapon": {
+                        "damage": "1d6",
+                        "damageType": "piercing",
+                        "finesse": false,
+                        "ranged": true
+                    },
+                    "weight": 2.0
+                }
+            ],
+            "level": 4,
+            "maxHp": 27,
+            "name": "Теневой ассасин"
+        },
+        {
+            "abilities": {
+                "charisma": 13,
+                "constitution": 14,
+                "dexterity": 10,
+                "intelligence": 12,
+                "strength": 12,
+                "wisdom": 17
+            },
+            "ac": 14,
+            "class": "cleric",
+            "currentHp": 38,
+            "gold": 55,
+            "id": "flame_priest",
+            "initiativeBonus": 0,
+            "inventory": [
+                {
+                    "armor": {
+                        "baseAc": 14,
+                        "category": "medium",
+                        "stealthDisadvantage": true,
+                        "strengthRequirement": 0
+                    },
+                    "description": "",
+                    "equipped": true,
+                    "name": "Scale Mail",
+                    "quantity": 1,
+                    "shieldBonus": 0,
+                    "type": "armor",
+                    "weight": 45.0
+                },
+                {
+                    "description": "",
+                    "equipped": true,
+                    "name": "Warhammer",
+                    "quantity": 1,
+                    "shieldBonus": 0,
+                    "type": "weapon",
+                    "weapon": {
+                        "damage": "1d8",
+                        "damageType": "bludgeoning",
+                        "finesse": false,
+                        "ranged": false
+                    },
+                    "weight": 2.0
+                }
+            ],
+            "level": 5,
+            "maxHp": 38,
+            "name": "Жрец Огня"
+        },
+        {
+            "abilities": {
+                "charisma": 6,
+                "constitution": 18,
+                "dexterity": 8,
+                "intelligence": 6,
+                "strength": 18,
+                "wisdom": 8
+            },
+            "ac": 13,
+            "class": "barbarian",
+            "currentHp": 60,
+            "gold": 0,
+            "id": "bone_golem",
+            "initiativeBonus": -1,
+            "inventory": [
+                {
+                    "description": "",
+                    "equipped": true,
+                    "name": "Greataxe",
+                    "quantity": 1,
+                    "shieldBonus": 0,
+                    "type": "weapon",
+                    "weapon": {
+                        "damage": "1d12",
+                        "damageType": "slashing",
+                        "finesse": false,
+                        "ranged": false
+                    },
+                    "weight": 7.0
+                }
+            ],
+            "level": 5,
+            "maxHp": 60,
+            "name": "Пепельный голем"
+        },
+        {
+            "abilities": {
+                "charisma": 15,
+                "constitution": 14,
+                "dexterity": 14,
+                "intelligence": 19,
+                "strength": 10,
+                "wisdom": 14
+            },
+            "ac": 12,
+            "class": "wizard",
+            "currentHp": 38,
+            "gold": 180,
+            "id": "archmage_malkor",
+            "initiativeBonus": 2,
+            "inventory": [
+                {
+                    "description": "",
+                    "equipped": true,
+                    "name": "Quarterstaff",
+                    "quantity": 1,
+                    "shieldBonus": 0,
+                    "type": "weapon",
+                    "weapon": {
+                        "damage": "1d6",
+                        "damageType": "bludgeoning",
+                        "finesse": false,
+                        "ranged": false
+                    },
+                    "weight": 4.0
+                },
+                {
+                    "description": "Магический меч, вспыхивающий при критическом ударе (+1d6 огнём)",
+                    "equipped": true,
+                    "name": "Клинок Углей",
+                    "quantity": 1,
+                    "shieldBonus": 0,
+                    "type": "weapon",
+                    "weapon": {
+                        "damage": "1d8+1",
+                        "damageType": "slashing",
+                        "finesse": false,
+                        "ranged": false
+                    },
+                    "weight": 3.0
+                }
+            ],
+            "level": 6,
+            "maxHp": 38,
+            "name": "Архимаг Малкор"
+        }
+    ],
+    "formatVersion": 2,
+    "nodes": [
+        {
+            "check": {
+                "ability": "wisdom",
+                "dc": 14,
+                "skill": "Perception",
+                "type": "skill_check"
+            },
+            "id": "ridge_camp",
+            "media": {
+                "art": "",
+                "map": ""
+            },
+            "next": "approach_choice",
+            "position": {
+                "x": 0.0,
+                "y": 0.0
+            },
+            "situation": "Внизу, в кратере потухшего вулкана, возвышается Цитадель Пепла. До полуночи — три часа: именно тогда Архимаг Малкор планирует открыть Огненный Разлом.\n\nПроверка Восприятия КС 14 позволяет заметить смену караула у ворот и старую решётку водостока в скале.",
+            "skillCheck": {
+                "ability": "wisdom",
+                "dc": 14,
+                "skill": "Perception",
+                "type": "skill_check"
+            },
+            "summary": "Отряд наблюдает за крепостью с утёса; над шпилем кружит багровый дым.",
+            "title": "Лагерь на Пепельном хребте",
+            "type": "story"
+        },
+        {
+            "check": null,
+            "choices": [
+                {
+                    "label": "Пробраться через затопленные катакомбы под скалой",
+                    "target": "catacombs_entry"
+                },
+                {
+                    "label": "Подойти к главным воротам под видом наёмников культа",
+                    "target": "gate_bluff"
+                },
+                {
+                    "label": "Пойти на прямой штурм сторожевой башни",
+                    "target": "tower_assault"
+                }
+            ],
+            "id": "approach_choice",
+            "media": {
+                "art": "",
+                "map": ""
+            },
+            "position": {
+                "x": 280.0,
+                "y": 0.0
+            },
+            "situation": "Как отряд попадёт за внешние стены крепости?",
+            "skillCheck": null,
+            "summary": "Три способа проникнуть внутрь: катакомбы, ворота или стена.",
+            "title": "Выбор пути в Цитадель",
+            "type": "choice"
+        },
+        {
+            "check": {
+                "ability": "constitution",
+                "dc": 13,
+                "skill": "",
+                "type": "saving_throw"
+            },
+            "id": "catacombs_entry",
+            "loot": {
+                "gold": 30,
+                "items": [
+                    {
+                        "item": {
+                            "description": "Даёт сопротивление огню на 1 минуту раз в долгий отдых",
+                            "equipped": false,
+                            "name": "Пепельный плащ",
+                            "quantity": 1,
+                            "shieldBonus": 0,
+                            "type": "misc",
+                            "weight": 1.5
+                        },
+                        "name": "Пепельный плащ",
+                        "quantity": 1
+                    },
+                    {
+                        "item": {
+                            "description": "Burns for 1 hour",
+                            "equipped": false,
+                            "name": "Torch",
+                            "quantity": 3,
+                            "shieldBonus": 0,
+                            "type": "consumable",
+                            "weight": 1.0
+                        },
+                        "name": "Torch",
+                        "quantity": 3
+                    }
+                ]
+            },
+            "media": {
+                "art": "",
+                "map": ""
+            },
+            "next": "crypt_guard",
+            "position": {
+                "x": 560.0,
+                "y": 0.0
+            },
+            "situation": "Узкий тоннель затянут едким паром. Каждый герой проходит спасбросок Телосложения КС 13 (при провале — состояние Отравлен на 1 час). В нише у поворота лежит скелет прежнего разведчика с Пепельным плащом.",
+            "skillCheck": {
+                "ability": "constitution",
+                "dc": 13,
+                "skill": "",
+                "type": "saving_throw"
+            },
+            "summary": "Серные пары и обвалившиеся своды под фундаментом крепости.",
+            "title": "Затопленные катакомбы",
+            "type": "story"
+        },
+        {
+            "check": null,
+            "enemyIds": [
+                "bone_golem",
+                "shadow_assassin"
+            ],
+            "id": "crypt_guard",
+            "loot": {
+                "gold": 80,
+                "items": [
+                    {
+                        "item": {
+                            "description": "Restores 2d4+2 HP",
+                            "equipped": false,
+                            "name": "Potion of Healing",
+                            "quantity": 2,
+                            "shieldBonus": 0,
+                            "type": "consumable",
+                            "weight": 0.5
+                        },
+                        "name": "Potion of Healing",
+                        "quantity": 2
+                    }
+                ]
+            },
+            "media": {
+                "art": "",
+                "map": ""
+            },
+            "next": "inner_yard_random",
+            "position": {
+                "x": 840.0,
+                "y": 0.0
+            },
+            "situation": "В зале с обсидиановыми колоннами пробуждается Пепельный голем, а сверху со стропил срывается Теневой ассасин.",
+            "skillCheck": null,
+            "summary": "Пепельный голем и теневой ассасин охраняют тайную лестницу.",
+            "title": "Страж подземелья",
+            "type": "story"
+        },
+        {
+            "check": {
+                "ability": "charisma",
+                "dc": 15,
+                "skill": "Persuasion",
+                "type": "skill_check"
+            },
+            "id": "gate_bluff",
+            "media": {
+                "art": "",
+                "map": ""
+            },
+            "next": "inner_yard_random",
+            "position": {
+                "x": 560.0,
+                "y": 180.0
+            },
+            "situation": "Пепельный рыцарь опускает забрало и требует пароль. Успешная проверка Убеждения или Обмана КС 15 (либо подкуп 50 зм) пропускает отряд во внутренний двор без тревоги.\n\nПри провале ДМ переводит отряд в «Штурм сторожевой башни».",
+            "skillCheck": {
+                "ability": "charisma",
+                "dc": 15,
+                "skill": "Persuasion",
+                "type": "skill_check"
+            },
+            "summary": "Переговоры с Пепельным рыцарем: обман, убеждение или подкуп.",
+            "title": "Главные ворота Цитадели",
+            "type": "story"
+        },
+        {
+            "check": null,
+            "enemyIds": [
+                "ash_knight",
+                "ash_cultist",
+                "ash_cultist"
+            ],
+            "id": "tower_assault",
+            "loot": {
+                "gold": 65,
+                "items": [
+                    {
+                        "item": {
+                            "description": "Restores 2d4+2 HP",
+                            "equipped": false,
+                            "name": "Potion of Healing",
+                            "quantity": 1,
+                            "shieldBonus": 0,
+                            "type": "consumable",
+                            "weight": 0.5
+                        },
+                        "name": "Potion of Healing",
+                        "quantity": 1
+                    },
+                    {
+                        "item": {
+                            "description": "",
+                            "equipped": false,
+                            "name": "Arrows (20)",
+                            "quantity": 1,
+                            "shieldBonus": 0,
+                            "type": "misc",
+                            "weight": 1.0
+                        },
+                        "name": "Arrows (20)",
+                        "quantity": 1
+                    }
+                ]
+            },
+            "media": {
+                "art": "",
+                "map": ""
+            },
+            "next": "inner_yard_random",
+            "position": {
+                "x": 560.0,
+                "y": 360.0
+            },
+            "situation": "Боевой горн разрывает тишину! Пепельный рыцарь перекрывает арку щитом, пока культисты обстреливают героев со стены.",
+            "skillCheck": null,
+            "summary": "Открытый бой с караулом ворот и двумя культистами.",
+            "title": "Штурм сторожевой башни",
+            "type": "story"
+        },
+        {
+            "chance": 50,
+            "check": null,
+            "diceSides": 10,
+            "encounter": "courtyard_ambush",
+            "entries": [
+                {
+                    "label": "Патруль Жреца Огня перекрывает мост",
+                    "maxRoll": 4,
+                    "minRoll": 1,
+                    "target": "courtyard_ambush"
+                },
+                {
+                    "label": "Тайная кузница: шанс добыть Печать Феникса",
+                    "maxRoll": 7,
+                    "minRoll": 5,
+                    "target": "ash_forge"
+                },
+                {
+                    "label": "Смена караула: путь в библиотеку открыт",
+                    "maxRoll": 10,
+                    "minRoll": 8,
+                    "target": "arcane_library"
+                }
+            ],
+            "fallback": "ash_forge",
+            "id": "inner_yard_random",
+            "media": {
+                "art": "",
+                "map": ""
+            },
+            "position": {
+                "x": 840.0,
+                "y": 180.0
+            },
+            "situation": "Внутренний двор освещён жаровнями. Бросьте d10, чтобы определить, с чем отряд столкнётся на пути к главной башне.",
+            "skillCheck": null,
+            "summary": "Таблица d10: патруль культа, заброшенная кузница или склад.",
+            "title": "Внутренний двор: патрули",
+            "type": "random"
+        },
+        {
+            "check": null,
+            "enemyIds": [
+                "flame_priest",
+                "ash_cultist",
+                "ash_cultist"
+            ],
+            "id": "courtyard_ambush",
+            "loot": {
+                "gold": 110,
+                "items": [
+                    {
+                        "item": {
+                            "description": "Restores 2d4+2 HP",
+                            "equipped": false,
+                            "name": "Potion of Healing",
+                            "quantity": 2,
+                            "shieldBonus": 0,
+                            "type": "consumable",
+                            "weight": 0.5
+                        },
+                        "name": "Potion of Healing",
+                        "quantity": 2
+                    }
+                ]
+            },
+            "media": {
+                "art": "",
+                "map": ""
+            },
+            "next": "spire_choice",
+            "position": {
+                "x": 1120.0,
+                "y": 0.0
+            },
+            "situation": "Жрец Огня воздевает молот, и угли в жаровнях вспыхивают столбами пламени! Победив его, герои находят ключ от башни и карту ритуала.",
+            "skillCheck": null,
+            "summary": "Бой с Жрецом Огня и культистами во дворе.",
+            "title": "Засада у жаровен",
+            "type": "story"
+        },
+        {
+            "check": {
+                "ability": "dexterity",
+                "dc": 14,
+                "skill": "Sleight of Hand",
+                "type": "skill_check"
+            },
+            "id": "ash_forge",
+            "loot": {
+                "gold": 75,
+                "items": [
+                    {
+                        "item": {
+                            "description": "Древний ключ, останавливающий ритуал Огненного Разлома",
+                            "equipped": false,
+                            "name": "Печать Феникса",
+                            "quantity": 1,
+                            "shieldBonus": 0,
+                            "type": "misc",
+                            "weight": 0.4
+                        },
+                        "name": "Печать Феникса",
+                        "quantity": 1
+                    },
+                    {
+                        "item": {
+                            "description": "Restores 2d4+2 HP",
+                            "equipped": false,
+                            "name": "Potion of Healing",
+                            "quantity": 1,
+                            "shieldBonus": 0,
+                            "type": "consumable",
+                            "weight": 0.5
+                        },
+                        "name": "Potion of Healing",
+                        "quantity": 1
+                    }
+                ]
+            },
+            "media": {
+                "art": "",
+                "map": ""
+            },
+            "next": "spire_choice",
+            "position": {
+                "x": 1120.0,
+                "y": 180.0
+            },
+            "situation": "В остывшем горне мерцает бронзовый ларец под механическим замком. Проверка Ловкости (Воровские инструменты) или Атлетики КС 14 позволяет вскрыть его и забрать Печать Феникса — она ослабит Малкора в финале.",
+            "skillCheck": {
+                "ability": "dexterity",
+                "dc": 14,
+                "skill": "Sleight of Hand",
+                "type": "skill_check"
+            },
+            "summary": "Старая мастерская хранителей крепости; здесь спрятана Печать Феникса.",
+            "title": "Погасшая кузница",
+            "type": "story"
+        },
+        {
+            "check": {
+                "ability": "intelligence",
+                "dc": 14,
+                "skill": "Arcana",
+                "type": "skill_check"
+            },
+            "id": "arcane_library",
+            "loot": {
+                "gold": 50,
+                "items": [
+                    {
+                        "item": {
+                            "description": "Древний ключ, останавливающий ритуал Огненного Разлома",
+                            "equipped": false,
+                            "name": "Печать Феникса",
+                            "quantity": 1,
+                            "shieldBonus": 0,
+                            "type": "misc",
+                            "weight": 0.4
+                        },
+                        "name": "Печать Феникса",
+                        "quantity": 1
+                    }
+                ]
+            },
+            "media": {
+                "art": "",
+                "map": ""
+            },
+            "next": "spire_choice",
+            "position": {
+                "x": 1120.0,
+                "y": 360.0
+            },
+            "situation": "На столах разложены звёздные карты и заметки о Разломе. Успешная проверка Магии КС 14 даёт героям знание контрзаклинания: в финале можно сорвать ритуал одним действием в раунд.",
+            "skillCheck": {
+                "ability": "intelligence",
+                "dc": 14,
+                "skill": "Arcana",
+                "type": "skill_check"
+            },
+            "summary": "Свитки Малкора раскрывают слабость ритуального круга.",
+            "title": "Обгоревшая библиотека",
+            "type": "story"
+        },
+        {
+            "check": null,
+            "choices": [
+                {
+                    "label": "Попытаться сломать малый алтарь (таблица d6)",
+                    "target": "altar_random"
+                },
+                {
+                    "label": "Подняться сразу в зал ритуала",
+                    "target": "boss_ritual"
+                }
+            ],
+            "id": "spire_choice",
+            "media": {
+                "art": "",
+                "map": ""
+            },
+            "position": {
+                "x": 1400.0,
+                "y": 0.0
+            },
+            "situation": "Винтовая лестница ведёт на вершину шпиля. По пути виднеется малый алтарь, питающий главный круг силой.",
+            "skillCheck": null,
+            "summary": "Рискнуть нестабильным алтарём или сразу идти на вершину к Малкору.",
+            "title": "Подступы к шпилю",
+            "type": "choice"
+        },
+        {
+            "chance": 50,
+            "check": null,
+            "diceSides": 6,
+            "encounter": "boss_ritual",
+            "entries": [
+                {
+                    "label": "Взрыв пламени (спасбросок Ловкости КС 15, 2d6 урона)",
+                    "maxRoll": 2,
+                    "minRoll": 1,
+                    "target": "boss_ritual"
+                },
+                {
+                    "label": "Алтарь погашен: у Малкора нет временных ОЗ и свиты",
+                    "maxRoll": 5,
+                    "minRoll": 3,
+                    "target": "boss_ritual"
+                },
+                {
+                    "label": "Кристалл гаснет и дарит благословение (+10 врем. ОЗ отряду)",
+                    "maxRoll": 6,
+                    "minRoll": 6,
+                    "target": "boss_ritual"
+                }
+            ],
+            "fallback": "boss_ritual",
+            "id": "altar_random",
+            "media": {
+                "art": "",
+                "map": ""
+            },
+            "position": {
+                "x": 1680.0,
+                "y": 0.0
+            },
+            "situation": "Кристалл алтаря трещит от перегрузки. Бросьте d6, когда герой наносит удар по кристаллу.",
+            "skillCheck": null,
+            "summary": "Бросок d6: выброс пламени, ослабление босса или скрытый тайник.",
+            "title": "Нестабильный алтарь",
+            "type": "random"
+        },
+        {
+            "check": {
+                "ability": "wisdom",
+                "dc": 15,
+                "skill": "",
+                "type": "saving_throw"
+            },
+            "enemyIds": [
+                "archmage_malkor",
+                "ash_knight",
+                "shadow_assassin"
+            ],
+            "id": "boss_ritual",
+            "loot": {
+                "gold": 350,
+                "items": [
+                    {
+                        "item": {
+                            "description": "Магический меч, вспыхивающий при критическом ударе (+1d6 огнём)",
+                            "equipped": false,
+                            "name": "Клинок Углей",
+                            "quantity": 1,
+                            "shieldBonus": 0,
+                            "type": "weapon",
+                            "weapon": {
+                                "damage": "1d8+1",
+                                "damageType": "slashing",
+                                "finesse": false,
+                                "ranged": false
+                            },
+                            "weight": 3.0
+                        },
+                        "name": "Клинок Углей",
+                        "quantity": 1
+                    },
+                    {
+                        "item": {
+                            "description": "Restores 2d4+2 HP",
+                            "equipped": false,
+                            "name": "Potion of Healing",
+                            "quantity": 3,
+                            "shieldBonus": 0,
+                            "type": "consumable",
+                            "weight": 0.5
+                        },
+                        "name": "Potion of Healing",
+                        "quantity": 3
+                    }
+                ]
+            },
+            "media": {
+                "art": "",
+                "map": ""
+            },
+            "next": "finale_choice",
+            "position": {
+                "x": 1680.0,
+                "y": 180.0
+            },
+            "situation": "Под открытым ночным небом кипит вихрь искр. Архимаг Малкор оборачивается, сжимая Клинок Углей: «Вы опоздали... или пришли разделить силу Разлома?»\n\nЗаметка ДМ: если у героев есть Печать Феникса, ритуал можно остановить за 1 действие; либо герои могут вступить в переговоры с Малкором.",
+            "skillCheck": {
+                "ability": "wisdom",
+                "dc": 15,
+                "skill": "",
+                "type": "saving_throw"
+            },
+            "summary": "Финальное столкновение с Архимагом Малкором и его охраной.",
+            "title": "Шпиль: Ритуал Малкора",
+            "type": "story"
+        },
+        {
+            "check": null,
+            "choices": [
+                {
+                    "label": "Разрушить круг и положить конец культу",
+                    "target": "end_triumph"
+                },
+                {
+                    "label": "Заключить сделку с Малкором ради запретных знаний",
+                    "target": "end_pact"
+                },
+                {
+                    "label": "Схватить реликвии и бежать, пока башня рушится",
+                    "target": "end_escape"
+                }
+            ],
+            "id": "finale_choice",
+            "media": {
+                "art": "",
+                "map": ""
+            },
+            "position": {
+                "x": 1960.0,
+                "y": 0.0
+            },
+            "situation": "Вихрь Разлома замирает на грани схлопывания. Судьба Цитадели Пепла в руках отряда.",
+            "skillCheck": null,
+            "summary": "Три возможных финала кампании.",
+            "title": "Исход ритуала",
+            "type": "choice"
+        },
+        {
+            "check": null,
+            "id": "end_triumph",
+            "loot": {
+                "gold": 500,
+                "items": []
+            },
+            "media": {
+                "art": "",
+                "map": ""
+            },
+            "next": "",
+            "position": {
+                "x": 2240.0,
+                "y": 0.0
+            },
+            "situation": "Багровый столб дыма рассеивается над горами. Имена героев войдут в хроники как спасителей долины, а совет баронов выплачивает щедрую награду.",
+            "skillCheck": null,
+            "summary": "Победа! Ритуал сорван, долина спасена от извержения.",
+            "title": "Финал: Погасший Разлом",
+            "type": "story"
+        },
+        {
+            "check": null,
+            "id": "end_pact",
+            "media": {
+                "art": "",
+                "map": ""
+            },
+            "next": "",
+            "position": {
+                "x": 2240.0,
+                "y": 180.0
+            },
+            "situation": "Пламя подчиняется новому союзу. Герои обретают могущество и доступ к тайным архивам, однако старые союзники теперь смотрят на них с тревогой.",
+            "skillCheck": null,
+            "summary": "Малкор делится силой, но долина оказывается под тенью культа.",
+            "title": "Финал: Союз пепла",
+            "type": "story"
+        },
+        {
+            "check": null,
+            "id": "end_escape",
+            "media": {
+                "art": "",
+                "map": ""
+            },
+            "next": "",
+            "position": {
+                "x": 2240.0,
+                "y": 360.0
+            },
+            "situation": "Камни гремят позади, пока герои мчатся вниз по хребту. Трофеи спасены, но среди дымящихся обломков так и не нашли тела Архимага...",
+            "skillCheck": null,
+            "summary": "Башня обрушивается; отряд уносит артефакты, но Малкор мог выжить.",
+            "title": "Финал: Бегство из руин",
+            "type": "story"
+        }
+    ],
+    "startNode": "ridge_camp",
+    "title": "Цитадель Пепла"
+}
