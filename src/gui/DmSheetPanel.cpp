@@ -82,11 +82,12 @@ namespace dnd::gui
         ImGui::Text(tr("Players: %zu/%zu up    Enemies: %zu/%zu up"), roster.countAlive(Side::Player),
                     roster.count(Side::Player), roster.countAlive(Side::Enemy), roster.count(Side::Enemy));
 
-        ImGui::SetNextItemWidth(ImGui::GetFontSize() * 9.f);
+        ImGui::SetNextItemWidth(std::min(ImGui::GetFontSize() * 9.f, ImGui::GetContentRegionAvail().x));
         ImGui::InputInt(tr("Amount"), &m_amount);
         m_amount = std::max(0, m_amount);
-        ImGui::SameLine();
-        if (gui::texturedButton(resources, "dm_long_rest", tr("Long rest (all players)"), ImVec2(0.f, 0.f), core::icons::kHeart))
+        const char *longRestLabel = tr("Long rest (all players)");
+        gui::sameLineIfFits(gui::texturedButtonWidth(longRestLabel, ImVec2(0.f, 0.f), true));
+        if (gui::texturedButton(resources, "dm_long_rest", longRestLabel, ImVec2(0.f, 0.f), core::icons::kHeart))
             roster.longRestPlayers();
         ImGui::TextColored(kMuted, "%s", tr("-HP / +HP apply \"Amount\" to that character."));
         drawLootBanner();
@@ -212,20 +213,15 @@ namespace dnd::gui
                 ImGui::TableSetColumnIndex(9);
                 if (iconButton(resources, "dmg", core::icons::kMinus, tr("-HP"), 26.f))
                     c.applyDamage(m_amount);
-                ImGui::SameLine();
+                sameLineIfFits(26.f);
                 if (iconButton(resources, "heal", core::icons::kPlus, tr("+HP"), 26.f))
                     c.heal(m_amount);
-                ImGui::SameLine();
+                sameLineIfFits(26.f);
                 if (iconButton(resources, "cond", core::icons::kWarning, tr("Conditions"), 26.f))
                     ImGui::OpenPopup("conditions");
-                if (ImGui::BeginPopup("conditions"))
-                {
-                    conditionMenu(c);
-                    ImGui::EndPopup();
-                }
                 if (canLoot)
                 {
-                    ImGui::SameLine();
+                    sameLineIfFits(26.f);
                     if (iconButton(resources, "loot", core::icons::kCoin, tr("Loot"), 26.f))
                     {
                         const LootResult got = c.receiveLoot(*m_loot);
@@ -236,15 +232,20 @@ namespace dnd::gui
                         m_status = msg;
                     }
                 }
-                ImGui::SameLine();
+                sameLineIfFits(26.f);
                 if (iconButton(resources, "sheet", core::icons::kBag, tr("Sheet"), 26.f))
                     openSheet = static_cast<int>(i);
-                ImGui::SameLine();
+                sameLineIfFits(26.f);
                 if (iconButton(resources, "remove", core::icons::kTrash, tr("Remove"), 26.f))
                 {
                     m_removeIndex = static_cast<int>(i);
                     m_removeName = c.name;
                     m_openRemovePopup = true;
+                }
+                if (ImGui::BeginPopup("conditions"))
+                {
+                    conditionMenu(c);
+                    ImGui::EndPopup();
                 }
                 ImGui::PopID();
             }

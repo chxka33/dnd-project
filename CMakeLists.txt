@@ -128,7 +128,8 @@ if(WIN32)
     target_link_libraries(dnd_core PUBLIC shell32)
 elseif(UNIX AND NOT APPLE)
     find_package(Threads REQUIRED)
-    target_link_libraries(dnd_core PUBLIC Threads::Threads)
+    find_package(X11 REQUIRED)
+    target_link_libraries(dnd_core PUBLIC Threads::Threads PRIVATE X11::X11)
 endif()
 
 if(MSVC)
@@ -142,17 +143,38 @@ if(WIN32)
 endif()
 
 if(APPLE)
-    add_executable(dnd_project MACOSX_BUNDLE src/main.cpp)
+    set(DND_MACOS_ICON "${CMAKE_CURRENT_SOURCE_DIR}/packaging/dnd-project.icns")
+    set_source_files_properties("${DND_MACOS_ICON}" PROPERTIES
+        MACOSX_PACKAGE_LOCATION "Resources")
+    add_executable(dnd_project MACOSX_BUNDLE src/main.cpp "${DND_MACOS_ICON}")
     set_target_properties(dnd_project PROPERTIES
         MACOSX_BUNDLE_BUNDLE_NAME "dnd_project"
         MACOSX_BUNDLE_GUI_IDENTIFIER "com.dndproject.dnd_project"
+        MACOSX_BUNDLE_ICON_FILE "dnd-project.icns"
         MACOSX_BUNDLE_SHORT_VERSION_STRING "${PROJECT_VERSION}"
         MACOSX_BUNDLE_BUNDLE_VERSION "${PROJECT_VERSION}"
         BUILD_RPATH "@executable_path"
         INSTALL_RPATH "@executable_path"
         BUILD_WITH_INSTALL_RPATH TRUE)
+elseif(WIN32)
+    add_executable(dnd_project src/main.cpp "${CMAKE_CURRENT_SOURCE_DIR}/packaging/dnd-project.rc")
 else()
     add_executable(dnd_project src/main.cpp)
+endif()
+
+if(UNIX AND NOT APPLE)
+    set(DND_DESKTOP_EXEC "${CMAKE_BINARY_DIR}/dnd_project")
+    set(DND_DESKTOP_PATH "${CMAKE_BINARY_DIR}")
+    set(DND_DESKTOP_ICON "${CMAKE_CURRENT_SOURCE_DIR}/packaging/dnd-project.png")
+    configure_file(
+        "${CMAKE_CURRENT_SOURCE_DIR}/packaging/dnd-project.desktop.in"
+        "${CMAKE_BINARY_DIR}/dnd-project.desktop"
+        @ONLY)
+    install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/packaging/dnd-project.desktop"
+        DESTINATION share/applications)
+    install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/packaging/dnd-project.png"
+        DESTINATION share/icons/hicolor/256x256/apps
+        RENAME dnd-project.png)
 endif()
 
 if(UNIX AND NOT APPLE)

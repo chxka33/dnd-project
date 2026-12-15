@@ -98,16 +98,17 @@ namespace dnd::gui
         if (m_node && m_node->check)
         {
             const scenario::CheckDefinition &c = *m_node->check;
-            ImGui::TextColored(kAccent, tr("Scene challenge: %s %s%s%s, DC %d"),
+            ImGui::PushStyleColor(ImGuiCol_Text, kAccent);
+            ImGui::TextWrapped(tr("Scene challenge: %s %s%s%s, DC %d"),
                                c.type == scenario::CheckType::SavingThrow ? tr("Saving throw") : tr("Skill check"),
                                tr(shortName(c.ability)), c.skill.empty() ? "" : " / ", c.skill.c_str(), c.dc);
-            ImGui::SameLine();
-            if (ImGui::SmallButton(tr("Use scene check")))
+            ImGui::PopStyleColor();
+            if (sameLineButton(tr("Use scene check"), true))
                 useSceneCheck();
         }
 
         ImGui::RadioButton(tr("Skill check"), &m_checkType, 0);
-        ImGui::SameLine();
+        sameLineIfFits(radioButtonWidth(tr("Saving throw")));
         ImGui::RadioButton(tr("Saving throw"), &m_checkType, 1);
 
         m_ability = std::clamp(m_ability, 0, static_cast<int>(kAbilityCount) - 1);
@@ -174,13 +175,12 @@ namespace dnd::gui
         m_roll = std::clamp(m_roll, 1, 20);
 
         const Character &target = roster.at(static_cast<std::size_t>(m_target)).character;
-        if (ImGui::Button(tr("Resolve")))
+        if (wrappedButton(tr("Resolve")))
         {
             m_lastOutcome = combat::resolveCheck(target, check, m_roll, prof, m_extraBonus);
             pushEvent(combat::formatCheckOutcome(*m_lastOutcome));
         }
-        ImGui::SameLine();
-        if (ImGui::Button(tr("Roll d20")))
+        if (sameLineButton(tr("Roll d20")))
         {
             m_lastOutcome = combat::rollAndResolveCheck(target, check, rng, prof, m_extraBonus);
             m_roll = m_lastOutcome->diceRoll;
@@ -217,17 +217,15 @@ namespace dnd::gui
             }
         }
 
-        if (ImGui::Button(tr("Start combat")))
+        if (wrappedButton(tr("Start combat")))
         {
             m_tracker.addPlayersFromRoster(roster, nullptr);
             m_tracker.startCombat(&roster);
             pushEvent(tr("Combat started (round 1)."));
         }
-        ImGui::SameLine();
-        if (ImGui::Button(tr("Prev turn")))
+        if (sameLineButton(tr("Prev turn")))
             m_tracker.previousTurn(&roster);
-        ImGui::SameLine();
-        if (ImGui::Button(tr("Next turn")))
+        if (sameLineButton(tr("Next turn")))
         {
             const int roundBefore = m_tracker.round();
             const combat::Combatant *c = m_tracker.nextTurn(&roster);
@@ -237,19 +235,15 @@ namespace dnd::gui
                 pushEvent(std::string(tr("Turn: ")) + roster.at(c->rosterIndex).character.name);
         }
 
-        if (ImGui::Button(tr("Roll enemies init")))
+        if (wrappedButton(tr("Roll enemies init")))
             m_tracker.rollInitiativeForEnemies(roster, rng);
-        ImGui::SameLine();
-        if (ImGui::Button(tr("Roll all init")))
+        if (sameLineButton(tr("Roll all init")))
             m_tracker.rollInitiativeForAll(roster, rng);
-        ImGui::SameLine();
-        if (ImGui::Button(tr("Sync heroes")))
+        if (sameLineButton(tr("Sync heroes")))
             m_tracker.addPlayersFromRoster(roster, nullptr);
-        ImGui::SameLine();
-        if (ImGui::Button(tr("Clear enemies")))
+        if (sameLineButton(tr("Clear enemies")))
             m_tracker.removeEnemies(roster);
-        ImGui::SameLine();
-        if (ImGui::Button(tr("Reset")))
+        if (sameLineButton(tr("Reset")))
         {
             m_tracker.removeEnemies(roster);
             m_tracker.clear();
@@ -260,7 +254,7 @@ namespace dnd::gui
         if (m_graph && m_node && !m_node->enemyIds.empty())
         {
             const std::string label = std::string(tr("Load scene foes")) + " (" + std::to_string(m_node->enemyIds.size()) + ")";
-            if (ImGui::Button(label.c_str()))
+            if (wrappedButton(label.c_str()))
             {
                 const std::size_t n = m_tracker.loadNodeEnemies(roster, *m_graph, *m_node, &rng, false);
                 pushEvent(std::string(tr("Loaded")) + " " + std::to_string(n) + " " + tr("enemy(ies) from the scene."));
@@ -269,7 +263,7 @@ namespace dnd::gui
         if (m_graph && !m_graph->enemies.empty())
         {
             m_enemyPick = std::clamp(m_enemyPick, 0, static_cast<int>(m_graph->enemies.size()) - 1);
-            ImGui::SetNextItemWidth(ImGui::GetFontSize() * 14.f);
+            ImGui::SetNextItemWidth(std::min(ImGui::GetFontSize() * 14.f, ImGui::GetContentRegionAvail().x));
             if (ImGui::BeginCombo("##bestiary", m_graph->enemies[static_cast<std::size_t>(m_enemyPick)].name.c_str()))
             {
                 for (int i = 0; i < static_cast<int>(m_graph->enemies.size()); ++i)
@@ -281,8 +275,7 @@ namespace dnd::gui
                 }
                 ImGui::EndCombo();
             }
-            ImGui::SameLine();
-            if (ImGui::Button(tr("Add enemy")))
+            if (sameLineButton(tr("Add enemy")))
             {
                 const scenario::EnemyTemplate &tpl = m_graph->enemies[static_cast<std::size_t>(m_enemyPick)];
                 const std::size_t idx = m_tracker.spawnEnemyFromTemplate(roster, tpl, &rng);
@@ -370,25 +363,21 @@ namespace dnd::gui
                     conditionBadges(c);
 
                 ImGui::TableSetColumnIndex(7);
-                if (ImGui::SmallButton(tr("-HP")))
+                if (wrappedButton(tr("-HP"), true))
                     c.applyDamage(m_amount);
-                ImGui::SameLine();
-                if (ImGui::SmallButton(tr("+HP")))
+                if (sameLineButton(tr("+HP"), true))
                     c.heal(m_amount);
-                ImGui::SameLine();
-                if (ImGui::SmallButton(tr("Cond")))
+                if (sameLineButton(tr("Cond"), true))
                     ImGui::OpenPopup("conditions");
+                if (sameLineButton(tr("Sheet"), true))
+                    openSheet = static_cast<int>(cb.rosterIndex);
+                if (sameLineButton(tr("X"), true))
+                    removeIndex = static_cast<int>(i);
                 if (ImGui::BeginPopup("conditions"))
                 {
                     conditionMenu(c);
                     ImGui::EndPopup();
                 }
-                ImGui::SameLine();
-                if (ImGui::SmallButton(tr("Sheet")))
-                    openSheet = static_cast<int>(cb.rosterIndex);
-                ImGui::SameLine();
-                if (ImGui::SmallButton(tr("X")))
-                    removeIndex = static_cast<int>(i);
                 ImGui::PopID();
             }
             ImGui::EndTable();

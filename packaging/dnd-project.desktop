@@ -2,9 +2,8 @@
 Type=Application
 Name=D&D Project
 Comment=Scenario editor and game simulator (beta 1)
-# Укажите свои пути к собранному файлу и иконке:
-Exec=/путь/к/dnd-project/build/dnd_project
-Path=/путь/к/dnd-project/build
-Icon=/путь/к/dnd-project/packaging/dnd-project.png
+Exec=dnd_project
+Icon=dnd-project
+StartupWMClass=D&D Project
 Terminal=false
 Categories=Game;

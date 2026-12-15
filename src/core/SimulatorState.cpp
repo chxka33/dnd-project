@@ -15,6 +15,8 @@
 #include <SFML/Window/Keyboard.hpp>
 
 #include <algorithm>
+#include <cmath>
+#include <cstdio>
 #include <filesystem>
 #include <utility>
 #include <vector>
@@ -149,42 +151,38 @@ namespace dnd::core
     void SimulatorState::drawToolbar()
     {
         // --- строка 1: файлы ---
-        if (ImGui::Button(tr("< Back")))
+        if (gui::wrappedButton(tr("< Back")))
             context().states.requestPop();
-        ImGui::SameLine();
-        if (ImGui::Button(tr("Load scenario")))
+        if (gui::sameLineButton(tr("Load scenario")))
             openScenario();
-        ImGui::SameLine();
-        if (ImGui::Button(tr("Load party")))
+        if (gui::sameLineButton(tr("Load party")))
             openParty();
-        ImGui::SameLine();
-        if (ImGui::Button(tr("Save session")))
+        if (gui::sameLineButton(tr("Save session")))
             saveSession();
-        ImGui::SameLine();
-        if (ImGui::Button(tr("Load session")))
+        if (gui::sameLineButton(tr("Load session")))
             openSession();
 
         // --- строка 2: управление сессией и картой ---
         ImGui::BeginDisabled(!m_runner.hasScenario());
-        if (ImGui::Button(tr("Restart")))
+        if (gui::wrappedButton(tr("Restart")))
         {
             m_runner.restartScenario();
             setStatus(tr("Scenario restarted."), false);
         }
-        ImGui::SameLine();
-        ImGui::TextUnformatted(" | ");
-        ImGui::SameLine();
-        if (ImGui::Button(tr("Fit view")))
+        if (gui::sameLineIfFits(ImGui::CalcTextSize(" | ").x))
+            ImGui::TextUnformatted(" | ");
+        if (gui::sameLineButton(tr("Fit view")))
             m_canvas.fitToContent();
-        ImGui::SameLine();
-        if (ImGui::Button(tr("Focus party")))
+        if (gui::sameLineButton(tr("Focus party")))
         {
             if (const Node *node = m_runner.currentNode())
                 m_canvas.focusOn(*node);
         }
         ImGui::EndDisabled();
-        ImGui::SameLine();
-        ImGui::Text(tr("Zoom %d%%"), static_cast<int>(m_canvas.zoom() * 100.f + 0.5f));
+        char zoomBuf[32];
+        std::snprintf(zoomBuf, sizeof(zoomBuf), tr("Zoom %d%%"), static_cast<int>(m_canvas.zoom() * 100.f + 0.5f));
+        gui::sameLineIfFits(ImGui::CalcTextSize(zoomBuf).x);
+        ImGui::TextUnformatted(zoomBuf);
     }
 
     void SimulatorState::drawLog()
@@ -196,7 +194,8 @@ namespace dnd::core
             m_runner.clearLog();
 
         const float inputHeight = ImGui::GetFrameHeightWithSpacing();
-        ImGui::BeginChild("session_log", ImVec2(0.f, -inputHeight), true);
+        const float logBoxHeight = std::max(std::floor(ImGui::GetContentRegionAvail().y - inputHeight), 1.f);
+        ImGui::BeginChild("session_log", ImVec2(0.f, logBoxHeight), true);
         for (std::size_t i = 0; i < log.size(); ++i)
             ImGui::TextWrapped(tr("%zu. %s"), i + 1, log[i].c_str());
         if (log.size() != m_logShown)
@@ -206,8 +205,10 @@ namespace dnd::core
         }
         ImGui::EndChild();
 
-        ImGui::SetNextItemWidth(-ImGui::CalcTextSize(tr("Add note")).x - ImGui::GetStyle().ItemSpacing.x * 3.f -
-                                ImGui::GetStyle().FramePadding.x * 2.f);
+        const float buttonWidth = ImGui::CalcTextSize(tr("Add note")).x + ImGui::GetStyle().FramePadding.x * 2.f;
+        const float inputWidth = std::max(40.f, ImGui::GetContentRegionAvail().x - buttonWidth -
+                                                    ImGui::GetStyle().ItemSpacing.x);
+        ImGui::SetNextItemWidth(inputWidth);
         const bool submitted = ed::inputTextStd("##note", m_note, ImGuiInputTextFlags_EnterReturnsTrue);
         ImGui::SameLine();
         if (ImGui::Button(tr("Add note")) || submitted)
@@ -221,8 +222,9 @@ namespace dnd::core
     void SimulatorState::drawMapAndLog(const ImVec2 &size)
     {
         ImGui::BeginGroup();
-        const float logHeight = std::max(size.y * 0.3f, ImGui::GetFontSize() * 9.f);
-        const float mapHeight = std::max(size.y - logHeight - ImGui::GetStyle().ItemSpacing.y, 60.f);
+        const float itemSpaceY = ImGui::GetStyle().ItemSpacing.y;
+        const float desiredLogHeight = std::max(size.y * 0.3f, std::min(size.y * 0.45f, ImGui::GetFontSize() * 9.f));
+        const float mapHeight = std::max(std::floor(size.y - desiredLogHeight - itemSpaceY), 60.f);
 
         m_canvas.setActiveNode(m_runner.currentNodeId());
         static const std::vector<ValidationIssue> kNoIssues;
@@ -237,8 +239,9 @@ namespace dnd::core
             ImGui::EndChild();
         }
 
-        const float actualLogHeight = std::max(size.y - mapHeight - ImGui::GetStyle().ItemSpacing.y, 1.f);
-        ImGui::BeginChild("log_area", ImVec2(size.x, actualLogHeight));
+        const float actualLogHeight = std::max(std::floor(size.y - mapHeight - itemSpaceY), 1.f);
+        ImGui::BeginChild("log_area", ImVec2(size.x, actualLogHeight), false,
+                          ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
         drawLog();
         ImGui::EndChild();
         ImGui::EndGroup();
@@ -269,7 +272,7 @@ namespace dnd::core
             m_lootTarget = heroes.front();
 
         const std::string preview = gui::characterLabel(roster.at(static_cast<std::size_t>(m_lootTarget)).character);
-        ImGui::SetNextItemWidth(ImGui::GetFontSize() * 14.f);
+        ImGui::SetNextItemWidth(std::min(ImGui::GetFontSize() * 14.f, ImGui::GetContentRegionAvail().x));
         if (ImGui::BeginCombo("##loot_hero", preview.c_str()))
         {
             for (int idx : heroes)
@@ -282,8 +285,7 @@ namespace dnd::core
             }
             ImGui::EndCombo();
         }
-        ImGui::SameLine();
-        if (ImGui::Button(tr("Give loot to hero")))
+        if (gui::sameLineButton(tr("Give loot to hero")))
         {
             const entities::LootResult got = m_runner.giveCurrentNodeLoot(roster, static_cast<std::size_t>(m_lootTarget));
             setStatus(std::string(tr("Given")) + " " + std::to_string(got.gold) + " " + tr("gp and") + " " + std::to_string(got.itemUnits) + " " + tr("item(s)."),
@@ -308,7 +310,7 @@ namespace dnd::core
             else
             {
                 const std::string label = std::string(tr("Next scene -> ")) + sceneLabel(graph, story.next());
-                if (ImGui::Button(label.c_str()))
+                if (gui::wrappedButton(label.c_str()))
                     m_runner.advanceStory();
             }
             break;
@@ -325,7 +327,7 @@ namespace dnd::core
                                           " -> " + sceneLabel(graph, c.target);
                 ImGui::PushID(static_cast<int>(i));
                 ImGui::BeginDisabled(c.target.empty() || !graph.contains(c.target));
-                if (ImGui::Button(label.c_str()))
+                if (gui::wrappedButton(label.c_str()))
                     picked = i;
                 ImGui::EndDisabled();
                 ImGui::PopID();
@@ -346,10 +348,9 @@ namespace dnd::core
                     ImGui::BulletText("%d-%d: %s -> %s", e.minRoll, e.maxRoll, e.label.c_str(),
                                       sceneLabel(graph, e.target).c_str());
             }
-            if (ImGui::Button(tr("Roll & go")))
+            if (gui::wrappedButton(tr("Roll & go")))
                 m_runner.rollRandomEncounter(m_rng, true);
-            ImGui::SameLine();
-            if (ImGui::Button(tr("Roll only")))
+            if (gui::sameLineButton(tr("Roll only")))
                 m_runner.rollRandomEncounter(m_rng, false);
 
             if (const auto &last = m_runner.lastRollResult())
@@ -358,7 +359,7 @@ namespace dnd::core
                 if (!last->next.empty() && graph.contains(last->next))
                 {
                     const std::string go = std::string(tr("Go to ")) + sceneLabel(graph, last->next);
-                    if (ImGui::Button(go.c_str()))
+                    if (gui::wrappedButton(go.c_str()))
                         m_runner.followLastRoll();
                 }
             }
@@ -380,10 +381,11 @@ namespace dnd::core
         const NodeId &selected = m_canvas.selected();
         if (!selected.empty() && selected != m_runner.currentNodeId() && graph.contains(selected))
         {
-            ImGui::TextColored(kAccent, tr("Selected on map: %s"), sceneLabel(graph, selected).c_str());
-            ImGui::SameLine();
+            ImGui::PushStyleColor(ImGuiCol_Text, kAccent);
+            ImGui::TextWrapped(tr("Selected on map: %s"), sceneLabel(graph, selected).c_str());
+            ImGui::PopStyleColor();
             const std::string label = std::string(tr("Force jump to")) + " \"" + sceneLabel(graph, selected) + "\"";
-            if (ImGui::SmallButton(label.c_str()))
+            if (gui::sameLineButton(label.c_str(), true))
                 m_runner.moveToNode(selected, tr("DM override"));
         }
         NodeId jump;
@@ -412,10 +414,9 @@ namespace dnd::core
         {
             const CheckDefinition &c = *node->check;
             ImGui::SeparatorText(tr("Challenge"));
-            ImGui::Text(tr("%s %s%s%s, DC %d"), c.type == CheckType::SavingThrow ? tr("Saving throw") : tr("Skill check"),
-                        tr(entities::fullName(c.ability)), c.skill.empty() ? "" : " / ", c.skill.c_str(), c.dc);
-            ImGui::SameLine();
-            if (ImGui::SmallButton(tr("Open in Combat tab")))
+            ImGui::TextWrapped(tr("%s %s%s%s, DC %d"), c.type == CheckType::SavingThrow ? tr("Saving throw") : tr("Skill check"),
+                               tr(entities::fullName(c.ability)), c.skill.empty() ? "" : " / ", c.skill.c_str(), c.dc);
+            if (gui::sameLineButton(tr("Open in Combat tab"), true))
                 m_focusTab = 2;
         }
 
@@ -429,7 +430,7 @@ namespace dnd::core
                 const EnemyTemplate *tpl = graph.findEnemy(id);
                 ImGui::BulletText("%s", tpl ? tpl->name.c_str() : (id + tr(" (missing)")).c_str());
             }
-            if (ImGui::Button(tr("Load foes into combat tracker")))
+            if (gui::wrappedButton(tr("Load foes into combat tracker")))
             {
                 const std::size_t n = m_combat.tracker().loadNodeEnemies(context().roster, graph, *node, &m_rng, false);
                 m_runner.logEvent(std::string(tr("Loaded")) + " " + std::to_string(n) + " " + tr("enemy(ies) from the scene."));
@@ -599,10 +600,10 @@ namespace dnd::core
     void SimulatorState::drawUi()
     {
         applyAdaptiveScale();
-        const sf::Vector2u size = context().window.getSize();
+        const ImGuiViewport *viewport = ImGui::GetMainViewport();
 
-        ImGui::SetNextWindowPos(ImVec2(0.f, 0.f), ImGuiCond_Always);
-        ImGui::SetNextWindowSize(ImVec2(static_cast<float>(size.x), static_cast<float>(size.y)), ImGuiCond_Always);
+        ImGui::SetNextWindowPos(viewport->Pos, ImGuiCond_Always);
+        ImGui::SetNextWindowSize(viewport->Size, ImGuiCond_Always);
         ImGui::Begin("Game Simulator", nullptr,
                      ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoCollapse |
                          ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoTitleBar |
@@ -612,11 +613,14 @@ namespace dnd::core
         ImGui::Separator();
 
         const ImVec2 avail = ImGui::GetContentRegionAvail();
-        const float statusHeight = ImGui::GetFrameHeightWithSpacing();
+        const float itemSpaceY = ImGui::GetStyle().ItemSpacing.y;
+        const float statusHeight = ImGui::GetTextLineHeight() + itemSpaceY;
         const float spacing = ImGui::GetStyle().ItemSpacing.x;
-        const float bodyHeight = std::max(avail.y - statusHeight, 50.f);
-        const float rightWidth = std::max(avail.x * 0.55f, ImGui::GetFontSize() * 22.f);
-        const float leftWidth = std::max(avail.x - rightWidth - spacing, 100.f);
+        const float bodyHeight = std::max(std::floor(avail.y - statusHeight), 50.f);
+        const float maxRightWidth = std::max(120.f, avail.x - 100.f - spacing);
+        const float rightWidth = std::clamp(std::max(avail.x * 0.55f, ImGui::GetFontSize() * 22.f),
+                                            120.f, maxRightWidth);
+        const float leftWidth = std::max(std::floor(avail.x - rightWidth - spacing), 100.f);
 
         drawMapAndLog(ImVec2(leftWidth, bodyHeight));
         ImGui::SameLine();
@@ -627,10 +631,12 @@ namespace dnd::core
             ImGui::Text(tr("%d scene(s)"), static_cast<int>(m_runner.graph().size()));
         else
             ImGui::TextDisabled("%s", tr("No scenario"));
-        ImGui::SameLine();
         if (!m_status.empty())
+        {
+            ImGui::SameLine();
             ImGui::TextColored(m_statusIsError ? ImVec4(0.95f, 0.4f, 0.35f, 1.f) : ImVec4(0.6f, 0.85f, 0.6f, 1.f),
                                "  %s", m_status.c_str());
+        }
 
         if (m_autosave.hasNotice())
             gui::drawAutosaveToast(m_autosave.noticeText(), m_autosave.noticeRemainingSeconds());

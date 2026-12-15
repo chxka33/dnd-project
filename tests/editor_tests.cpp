@@ -8,6 +8,7 @@
 #include "core/Theme.hpp"
 #include "core/UiScale.hpp"
 #include "gui/editor/EditorOps.hpp"
+#include "gui/editor/EditorWidgets.hpp"
 #include "scenario/ChoiceNode.hpp"
 #include "scenario/RandomNode.hpp"
 #include "scenario/ScenarioGraph.hpp"
@@ -495,4 +496,80 @@ TEST_CASE("Localization: полная двуязычность валидаци�
     runner.setScenario(std::move(g));
     REQUIRE_FALSE(runner.eventLog().empty());
     CHECK(runner.eventLog().back() == "Вход в сцену: Intro");
+}
+
+TEST_CASE("EditorWidgets: автоперенос UTF-8 текста без потери данных и сохранение курсора", "[editor][wrap]")
+{
+    // Моноширинная метрика: каждый UTF-8 символ шириной 10 px.
+    auto measureMono = [](const char *begin, const char *end) -> float
+    {
+        int chars = 0;
+        for (const char *p = begin; p < end; ++p)
+            if ((static_cast<unsigned char>(*p) & 0xC0) != 0x80)
+                ++chars;
+        return static_cast<float>(chars) * 10.f;
+    };
+
+    // 1. ASCII перенос по пробелам и обратимость 1-в-1.
+    const std::string ascii = "The ancient tower looms above the foggy valley.";
+    const SoftWrapResult wrappedAscii = wrapTextForWidth(ascii, 140.f, measureMono);
+    CHECK(wrappedAscii.text == "The ancient \ntower looms \nabove the \nfoggy valley.");
+    REQUIRE(wrappedAscii.softBreaks.size() == 3);
+    CHECK(unwrapSoftBreaks(wrappedAscii.text, wrappedAscii.softBreaks) == ascii);
+
+    // 2. Кириллица (UTF-8): перенос не разрывает многобайтовые символы, длинное слово без пробелов
+    // переносится ровно по границе символа.
+    const std::string cyr = "Старая башня возвышается над туманной долиной";
+    const SoftWrapResult wrappedCyr = wrapTextForWidth(cyr, 140.f, measureMono);
+    CHECK(wrappedCyr.text == "Старая башня \nвозвышается \nнад туманной \nдолиной");
+    CHECK(unwrapSoftBreaks(wrappedCyr.text, wrappedCyr.softBreaks) == cyr);
+
+    const std::string longWord = "Сверхдлинноесловобезпробелов";
+    const SoftWrapResult wrappedLong = wrapTextForWidth(longWord, 100.f, measureMono);
+    CHECK(wrappedLong.text == "Сверхдлинн\nоесловобез\nпробелов");
+    CHECK(unwrapSoftBreaks(wrappedLong.text, wrappedLong.softBreaks) == longWord);
+
+    // 3. Явные переводы строк (\n и \n\n) сохраняются при unwrap, а мягкие — удаляются.
+    const std::string paragraphs = "Первая длинная строка абзаца\n\nВторая длинная строка абзаца";
+    const SoftWrapResult wrappedPara = wrapTextForWidth(paragraphs, 150.f, measureMono);
+    CHECK(wrappedPara.text == "Первая длинная \nстрока абзаца\n\nВторая длинная \nстрока абзаца");
+    CHECK(unwrapSoftBreaks(wrappedPara.text, wrappedPara.softBreaks) == paragraphs);
+
+    // 4. Точное сохранение позиции курсора на каждом байтовом смещении при wrap -> unwrap.
+    for (std::size_t pos = 0; pos <= cyr.size(); ++pos)
+    {
+        if (pos < cyr.size() && (static_cast<unsigned char>(cyr[pos]) & 0xC0) == 0x80)
+            continue;
+        std::vector<int> positions = {static_cast<int>(pos)};
+        const SoftWrapResult w = wrapTextForWidth(cyr, 140.f, measureMono, &positions);
+        const std::string restored = unwrapSoftBreaks(w.text, w.softBreaks, &positions);
+        CHECK(restored == cyr);
+        CHECK(positions[0] == static_cast<int>(pos));
+    }
+
+    // 5. surviveSoftBreaks: нажатие Enter перед мягким переносом сохраняет реальный '\n'.
+    const std::string prev = "hello \nworld";
+    const std::vector<int> prevSoft = {6};
+    bool deletedSoft = false;
+
+    // Enter на позиции 6 ("hello |\nworld" -> "hello \n|\nworld", cursor = 7)
+    const auto afterEnterBefore = surviveSoftBreaks(prev, prevSoft, "hello \n\nworld", 7, &deletedSoft);
+    CHECK_FALSE(deletedSoft);
+    REQUIRE(afterEnterBefore == std::vector<int>{7});
+    std::vector<int> curBefore = {7};
+    CHECK(unwrapSoftBreaks("hello \n\nworld", afterEnterBefore, &curBefore) == "hello \nworld");
+    CHECK(curBefore[0] == 7);
+
+    // Enter на позиции 7 ("hello \n|world" -> "hello \n\n|world", cursor = 8)
+    const auto afterEnterAfter = surviveSoftBreaks(prev, prevSoft, "hello \n\nworld", 8, &deletedSoft);
+    CHECK_FALSE(deletedSoft);
+    REQUIRE(afterEnterAfter == std::vector<int>{6});
+    std::vector<int> curAfter = {8};
+    CHECK(unwrapSoftBreaks("hello \n\nworld", afterEnterAfter, &curAfter) == "hello \nworld");
+    CHECK(curAfter[0] == 7);
+
+    // Backspace сразу после мягкого переноса ("hello \n|world" -> "hello |world", cursor = 6)
+    const auto afterBackspace = surviveSoftBreaks(prev, prevSoft, "hello world", 6, &deletedSoft);
+    CHECK(deletedSoft);
+    CHECK(afterBackspace.empty());
 }

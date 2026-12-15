@@ -163,13 +163,13 @@ namespace dnd::core
     {
         applyScale();
 
-        const sf::Vector2u windowSize = context().window.getSize();
-        ImGui::SetNextWindowPos(ImVec2(0.f, 0.f), ImGuiCond_Always);
-        ImGui::SetNextWindowSize(ImVec2(static_cast<float>(windowSize.x), static_cast<float>(windowSize.y)),
-                                 ImGuiCond_Always);
+        const ImGuiViewport *viewport = ImGui::GetMainViewport();
+        ImGui::SetNextWindowPos(viewport->Pos, ImGuiCond_Always);
+        ImGui::SetNextWindowSize(viewport->Size, ImGuiCond_Always);
         ImGui::Begin(i18n::trId("Options##options_screen").c_str(), nullptr,
                      ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoCollapse |
-                         ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoTitleBar);
+                         ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoTitleBar |
+                         ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
 
         auto &res = context().resources;
         if (gui::texturedButton(res, "options_back", tr("< Back"), ImVec2(160.f, 0.f), icons::kArrowLeft))

@@ -3,6 +3,7 @@
 #include "entities/AbilityScores.hpp"
 #include "entities/CharacterClass.hpp"
 #include "entities/ItemPresets.hpp"
+#include "gui/Widgets.hpp"
 #include "gui/editor/EditorOps.hpp"
 #include "gui/editor/EditorWidgets.hpp"
 
@@ -56,25 +57,25 @@ namespace dnd::gui::editor
 
         // --- шапка ---
         ImGui::TextColored(nodeTypeColorVec(node.type()), "%s", nodeTypeLabel(node.type()));
-        ImGui::SameLine();
-        ImGui::TextDisabled(tr("id: %s"), node.id().c_str());
+        const std::string idLabel = std::string(tr("id: ")) + node.id();
+        gui::sameLineIfFits(ImGui::CalcTextSize(idLabel.c_str()).x);
+        ImGui::TextDisabled("%s", idLabel.c_str());
         if (graph.startId() == node.id())
         {
-            ImGui::SameLine();
-            ImGui::TextColored(ImVec4(0.35f, 0.85f, 0.45f, 1.f), "%s", tr("[START]"));
+            const char *startTag = tr("[START]");
+            gui::sameLineIfFits(ImGui::CalcTextSize(startTag).x);
+            ImGui::TextColored(ImVec4(0.35f, 0.85f, 0.45f, 1.f), "%s", startTag);
         }
         else
         {
-            ImGui::SameLine();
-            if (ImGui::SmallButton(tr("Set as start")))
+            if (gui::sameLineButton(tr("Set as start"), true))
                 graph.setStart(node.id());
         }
         ImGui::Spacing();
 
         // --- основные тексты ---
         label(tr("Title"));
-        ImGui::SetNextItemWidth(-FLT_MIN);
-        inputTextStd("##title", node.title);
+        inputWrappedTextStd("##title", node.title, 1, 3);
 
         label(tr("Summary (shown on the map)"));
         inputMultilineStd("##summary", node.summary, 3);
@@ -111,7 +112,7 @@ namespace dnd::gui::editor
         ImGui::Separator();
         ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.55f, 0.15f, 0.15f, 1.f));
         ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.75f, 0.2f, 0.2f, 1.f));
-        if (ImGui::Button(tr("Delete scene...")))
+        if (gui::wrappedButton(tr("Delete scene...")))
             deleteRequested = true;
         ImGui::PopStyleColor(2);
 
@@ -139,7 +140,7 @@ namespace dnd::gui::editor
         int type = check.type == CheckType::SavingThrow ? 1 : 0;
         if (ImGui::RadioButton(tr("Skill check"), &type, 0))
             check.type = CheckType::SkillCheck;
-        ImGui::SameLine();
+        gui::sameLineIfFits(gui::radioButtonWidth(tr("Saving throw")));
         if (ImGui::RadioButton(tr("Saving throw"), &type, 1))
             check.type = CheckType::SavingThrow;
 
@@ -161,8 +162,7 @@ namespace dnd::gui::editor
         if (check.type == CheckType::SkillCheck)
         {
             label(tr("Skill (optional, e.g. Stealth)"));
-            ImGui::SetNextItemWidth(-FLT_MIN);
-            inputTextStd("##skill", check.skill);
+            inputWrappedTextStd("##skill", check.skill, 1, 2);
         }
 
         label(tr("Difficulty Class (DC)"));
@@ -197,14 +197,30 @@ namespace dnd::gui::editor
         {
             ImGui::PushID(static_cast<int>(i));
             LootItem &item = loot.items[i];
-            ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x - ImGui::GetFontSize() * 13.f);
-            inputTextStd("##name", item.name);
-            ImGui::SameLine();
-            ImGui::SetNextItemWidth(ImGui::GetFontSize() * 8.f);
-            intField("##qty", item.quantity, 1, 9999, 1);
-            ImGui::SameLine();
-            if (ImGui::SmallButton("x"))
-                removeIndex = static_cast<int>(i);
+            const float avail = ImGui::GetContentRegionAvail().x;
+            const float spacing = ImGui::GetStyle().ItemSpacing.x;
+            const float xWidth = gui::buttonWidth("x");
+            const float qtyWidth = std::min(ImGui::GetFontSize() * 7.5f, std::max(ImGui::GetFontSize() * 4.5f, avail * 0.34f));
+            const float nameWidth = avail - qtyWidth - xWidth - spacing * 2.f;
+            if (nameWidth >= ImGui::GetFontSize() * 6.f)
+            {
+                ImGui::SetNextItemWidth(nameWidth);
+                inputTextStd("##name", item.name);
+                ImGui::SameLine();
+                ImGui::SetNextItemWidth(qtyWidth);
+                intField("##qty", item.quantity, 1, 9999, 1);
+                ImGui::SameLine();
+                if (ImGui::SmallButton("x"))
+                    removeIndex = static_cast<int>(i);
+            }
+            else
+            {
+                inputWrappedTextStd("##name", item.name, 1, 2);
+                ImGui::SetNextItemWidth(std::max(40.f, avail - xWidth - spacing));
+                intField("##qty", item.quantity, 1, 9999, 1);
+                if (gui::sameLineButton("x", true))
+                    removeIndex = static_cast<int>(i);
+            }
 
             const entities::Item resolved = entities::itemFromName(item.name, item.quantity);
             const std::string details = entities::describeItem(resolved);
@@ -237,7 +253,7 @@ namespace dnd::gui::editor
                 ImGui::EndCombo();
             }
             intField(trId("Quantity##preset").c_str(), m_presetQuantity, 1, 999, 1);
-            if (ImGui::Button(tr("Add from catalog")))
+            if (gui::wrappedButton(tr("Add from catalog")))
             {
                 addOrStackLootItem(loot, presets[static_cast<std::size_t>(m_presetIndex)].name, m_presetQuantity);
             }
@@ -259,7 +275,7 @@ namespace dnd::gui::editor
                 inputTextStd(tr("Damage"), m_customDamage);
                 inputTextStd(tr("Damage type"), m_customDamageType);
                 ImGui::Checkbox(tr("Finesse"), &m_customFinesse);
-                ImGui::SameLine();
+                gui::sameLineIfFits(gui::checkboxWidth(tr("Ranged")));
                 ImGui::Checkbox(tr("Ranged"), &m_customRanged);
                 break;
             case entities::ItemType::Armor:
@@ -273,12 +289,12 @@ namespace dnd::gui::editor
                 break;
             case entities::ItemType::Consumable:
             case entities::ItemType::Misc:
-                inputTextStd(tr("Description"), m_customDescription);
+                inputWrappedTextStd(tr("Description"), m_customDescription, 1, 3);
                 break;
             }
 
             ImGui::BeginDisabled(m_customName.empty());
-            if (ImGui::Button(tr("Add custom item")))
+            if (gui::wrappedButton(tr("Add custom item")))
             {
                 entities::Item item;
                 item.name = m_customName;
@@ -333,13 +349,11 @@ namespace dnd::gui::editor
             ImGui::PushID(static_cast<int>(i));
             ImGui::Separator();
             ImGui::Text(tr("Option %d"), static_cast<int>(i) + 1);
-            ImGui::SameLine();
-            if (ImGui::SmallButton(tr("Remove")))
+            if (gui::sameLineButton(tr("Remove"), true))
                 removeIndex = static_cast<int>(i);
 
             label(tr("Text"));
-            ImGui::SetNextItemWidth(-FLT_MIN);
-            inputTextStd("##label", choices[i].label);
+            inputWrappedTextStd("##label", choices[i].label, 1, 4);
             label(tr("Leads to"));
             nodeCombo("##target", graph, choices[i].target, node.id());
             ImGui::PopID();
@@ -349,7 +363,7 @@ namespace dnd::gui::editor
 
         if (choices.empty())
             ImGui::TextDisabled("%s", tr("A fork needs at least one option."));
-        if (ImGui::Button(tr("Add option")))
+        if (gui::wrappedButton(tr("Add option")))
             node.addChoice(tr("New choice"));
     }
 
@@ -380,24 +394,24 @@ namespace dnd::gui::editor
             ImGui::PushID(static_cast<int>(i));
             ImGui::Separator();
 
+            const float numWidth = std::min(ImGui::GetFontSize() * 6.5f,
+                                            std::max(ImGui::GetFontSize() * 4.5f, ImGui::GetContentRegionAvail().x * 0.28f));
             ImGui::TextUnformatted(tr("Roll"));
-            ImGui::SameLine();
-            ImGui::SetNextItemWidth(ImGui::GetFontSize() * 8.f);
+            gui::sameLineIfFits(numWidth);
+            ImGui::SetNextItemWidth(numWidth);
             intField("##min", entry.minRoll, 1, sides, 1);
-            ImGui::SameLine();
+            gui::sameLineIfFits(ImGui::CalcTextSize(tr("to")).x);
             ImGui::TextUnformatted(tr("to"));
-            ImGui::SameLine();
-            ImGui::SetNextItemWidth(ImGui::GetFontSize() * 8.f);
+            gui::sameLineIfFits(numWidth);
+            ImGui::SetNextItemWidth(numWidth);
             intField("##max", entry.maxRoll, 1, sides, 1);
             if (entry.maxRoll < entry.minRoll && !ImGui::IsItemActive())
                 entry.maxRoll = entry.minRoll;
-            ImGui::SameLine();
-            if (ImGui::SmallButton(tr("Remove")))
+            if (gui::sameLineButton(tr("Remove"), true))
                 removeIndex = static_cast<int>(i);
 
             label(tr("Outcome"));
-            ImGui::SetNextItemWidth(-FLT_MIN);
-            inputTextStd("##label", entry.label);
+            inputWrappedTextStd("##label", entry.label, 1, 4);
             label(tr("Leads to"));
             nodeCombo("##target", graph, entry.target, node.id());
             ImGui::PopID();
@@ -405,7 +419,7 @@ namespace dnd::gui::editor
         if (removeIndex >= 0)
             node.removeEntry(static_cast<std::size_t>(removeIndex));
 
-        if (ImGui::Button(tr("Add row")))
+        if (gui::wrappedButton(tr("Add row")))
         {
             const int roll = nextFreeRoll(node);
             node.addEntry(roll, roll, tr("New outcome"), {});
@@ -441,13 +455,12 @@ namespace dnd::gui::editor
         {
             ImGui::PushID(enemyId.c_str());
             if (const EnemyTemplate *enemy = graph.findEnemy(enemyId))
-                ImGui::Text(tr("%s - %s %d  (AC %d, HP %d, init %+d)"), enemy->name.c_str(),
-                            tr(entities::classInfo(enemy->characterClass).displayName), enemy->level,
-                            enemy->armorClass, enemy->maxHp, enemy->initiativeBonus);
+                ImGui::TextWrapped(tr("%s - %s %d  (AC %d, HP %d, init %+d)"), enemy->name.c_str(),
+                                   tr(entities::classInfo(enemy->characterClass).displayName), enemy->level,
+                                   enemy->armorClass, enemy->maxHp, enemy->initiativeBonus);
             else
                 ImGui::TextColored(ImVec4(0.9f, 0.3f, 0.3f, 1.f), tr("Unknown monster: %s"), enemyId.c_str());
-            ImGui::SameLine();
-            if (ImGui::SmallButton(tr("Detach")))
+            if (gui::sameLineButton(tr("Detach"), true))
                 detach = enemyId;
             ImGui::PopID();
         }

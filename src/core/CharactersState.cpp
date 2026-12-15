@@ -109,30 +109,31 @@ namespace dnd::core
     {
         applyAdaptiveScale();
         entities::Roster &roster = context().roster;
-        const sf::Vector2u size = context().window.getSize();
+        const ImGuiViewport *viewport = ImGui::GetMainViewport();
 
-        ImGui::SetNextWindowPos(ImVec2(0.f, 0.f), ImGuiCond_Always);
-        ImGui::SetNextWindowSize(ImVec2(static_cast<float>(size.x), static_cast<float>(size.y)), ImGuiCond_Always);
+        ImGui::SetNextWindowPos(viewport->Pos, ImGuiCond_Always);
+        ImGui::SetNextWindowSize(viewport->Size, ImGuiCond_Always);
         ImGui::Begin((std::string(i18n::tr("Characters")) + "##characters_screen").c_str(), nullptr,
                      ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoCollapse |
-                         ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoTitleBar);
+                         ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoTitleBar |
+                         ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
 
         // --- Панель инструментов ---
         auto &res = context().resources;
         if (gui::texturedButton(res, "characters_back", i18n::tr("< Back"), ImVec2(140.f, 0.f), icons::kArrowLeft))
             context().states.requestPop();
-        ImGui::SameLine();
+        gui::sameLineIfFits(gui::texturedButtonWidth(i18n::tr("Add character"), ImVec2(220.f, 0.f), true));
         if (gui::texturedButton(res, "characters_add", i18n::tr("Add character"), ImVec2(220.f, 0.f), icons::kPlus))
             m_addDialog.open();
-        ImGui::SameLine();
+        gui::sameLineIfFits(gui::texturedButtonWidth(i18n::tr("Save"), ImVec2(140.f, 0.f), true));
         if (gui::texturedButton(res, "characters_save", i18n::tr("Save"), ImVec2(140.f, 0.f), icons::kCheck))
             saveParty(roster);
-        ImGui::SameLine();
+        gui::sameLineIfFits(gui::texturedButtonWidth(i18n::tr("Load"), ImVec2(140.f, 0.f), true));
         if (gui::texturedButton(res, "characters_load", i18n::tr("Load"), ImVec2(140.f, 0.f), icons::kBag))
             loadParty(roster);
         if (!m_status.empty())
         {
-            ImGui::SameLine();
+            gui::sameLineIfFits(ImGui::CalcTextSize(m_status.c_str()).x);
             ImGui::TextUnformatted(m_status.c_str());
         }
         ImGui::Separator();

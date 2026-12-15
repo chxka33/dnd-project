@@ -115,6 +115,7 @@ jobs:
           APP=build/dnd_project.app
           test -f "$APP/Contents/MacOS/dnd_project"
           test -d "$APP/Contents/Resources/assets"
+          test -f "$APP/Contents/Resources/dnd-project.icns"
           test ! -e "$APP/Contents/MacOS/assets"
           test -d "$APP/Contents/Frameworks/freetype.framework"
           lipo "$APP/Contents/MacOS/dnd_project" -verify_arch arm64 x86_64

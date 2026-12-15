@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=D&D Project
+Comment=Scenario editor and game simulator (beta 1)
+Exec=@DND_DESKTOP_EXEC@
+Path=@DND_DESKTOP_PATH@
+Icon=@DND_DESKTOP_ICON@
+StartupWMClass=D&D Project
+Terminal=false
+Categories=Game;

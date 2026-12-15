@@ -13,6 +13,7 @@
 #include <imgui.h>
 
 #include <algorithm>
+#include <cstdio>
 #include <filesystem>
 #include <system_error>
 #include <vector>
@@ -252,29 +253,27 @@ namespace dnd::gui::editor
                 const std::string details = entities::describeItem(item);
                 if (!details.empty())
                 {
-                    ImGui::SameLine();
-                    ImGui::TextColored(kMuted, "(%s)", details.c_str());
+                    const std::string det = "(" + details + ")";
+                    gui::sameLineIfFits(ImGui::CalcTextSize(det.c_str()).x);
+                    ImGui::TextColored(kMuted, "%s", det.c_str());
                 }
 
                 if (item.isEquippable())
                 {
-                    ImGui::SameLine();
-                    if (ImGui::SmallButton(item.equipped ? tr("Unequip") : tr("Equip")))
+                    if (gui::sameLineButton(item.equipped ? tr("Unequip") : tr("Equip"), true))
                     {
                         action = item.equipped ? Action::Unequip : Action::Equip;
                         actionIndex = i;
                     }
                 }
-                ImGui::SameLine();
-                if (ImGui::SmallButton(tr("Drop 1")))
+                if (gui::sameLineButton(tr("Drop 1"), true))
                 {
                     action = Action::DropOne;
                     actionIndex = i;
                 }
                 if (item.quantity > 1)
                 {
-                    ImGui::SameLine();
-                    if (ImGui::SmallButton(tr("Drop all")))
+                    if (gui::sameLineButton(tr("Drop all"), true))
                     {
                         action = Action::DropAll;
                         actionIndex = i;
@@ -338,7 +337,7 @@ namespace dnd::gui::editor
                 ImGui::EndCombo();
             }
             intField(trId("Quantity##preset").c_str(), m_presetQuantity, 1, 999, 1);
-            if (ImGui::Button(tr("Add from catalog")))
+            if (gui::wrappedButton(tr("Add from catalog")))
             {
                 entities::Item item = selectedPreset;
                 item.quantity = m_presetQuantity;
@@ -365,7 +364,7 @@ namespace dnd::gui::editor
             inputTextStd(tr("Damage"), m_customDamage);
             inputTextStd(tr("Damage type"), m_customDamageType);
             ImGui::Checkbox(tr("Finesse"), &m_customFinesse);
-            ImGui::SameLine();
+            gui::sameLineIfFits(gui::checkboxWidth(tr("Ranged")));
             ImGui::Checkbox(tr("Ranged"), &m_customRanged);
             break;
         case entities::ItemType::Armor:
@@ -379,12 +378,12 @@ namespace dnd::gui::editor
             break;
         case entities::ItemType::Consumable:
         case entities::ItemType::Misc:
-            inputTextStd(tr("Description"), m_customDescription);
+            inputWrappedTextStd(tr("Description"), m_customDescription, 1, 3);
             break;
         }
 
         ImGui::BeginDisabled(m_customName.empty());
-        if (ImGui::Button(tr("Add custom item")))
+        if (gui::wrappedButton(tr("Add custom item")))
         {
             entities::Item item;
             item.name = m_customName;
@@ -431,7 +430,7 @@ namespace dnd::gui::editor
         std::optional<NodeId> focusRequest;
         ImGui::PushID("bestiary");
 
-        if (ImGui::Button(tr("Add monster")))
+        if (gui::wrappedButton(tr("Add monster")))
         {
             EnemyTemplate enemy;
             enemy.name = tr("New monster");
@@ -439,9 +438,13 @@ namespace dnd::gui::editor
             m_selected = enemy.id;
             graph.addEnemy(std::move(enemy));
         }
-        ImGui::SameLine();
-        if (ImGui::Button(tr("From Characters...")))
+        if (gui::sameLineButton(tr("From Characters...")))
             ImGui::OpenPopup("import_from_characters");
+        char countBuf[64];
+        std::snprintf(countBuf, sizeof(countBuf), tr("%d in bestiary"), static_cast<int>(graph.enemies.size()));
+        gui::sameLineIfFits(ImGui::CalcTextSize(countBuf).x);
+        ImGui::TextDisabled("%s", countBuf);
+
         drawImportPopup(graph, roster);
         if (m_openFileImportModal)
         {
@@ -472,8 +475,6 @@ namespace dnd::gui::editor
                 ImGui::CloseCurrentPopup();
             ImGui::EndPopup();
         }
-        ImGui::SameLine();
-        ImGui::TextDisabled(tr("%d in bestiary"), static_cast<int>(graph.enemies.size()));
 
         // --- список ---
         const float listHeight = ImGui::GetTextLineHeightWithSpacing() * 8.f;
@@ -507,8 +508,7 @@ namespace dnd::gui::editor
         ImGui::TextDisabled(tr("id: %s"), enemy->id.c_str());
 
         ImGui::TextUnformatted(tr("Name"));
-        ImGui::SetNextItemWidth(-FLT_MIN);
-        inputTextStd("##name", enemy->name);
+        inputWrappedTextStd("##name", enemy->name, 1, 2);
 
         // --- класс и уровень (синхронизировано с Characters) ---
         const entities::ClassInfo &clsInfo = entities::classInfo(enemy->characterClass);
@@ -531,11 +531,10 @@ namespace dnd::gui::editor
         }
 
         ImGui::TextUnformatted(tr("Level"));
-        ImGui::SetNextItemWidth(ImGui::GetFontSize() * 10.f);
+        ImGui::SetNextItemWidth(std::min(ImGui::GetFontSize() * 10.f, ImGui::GetContentRegionAvail().x));
         if (intField("##level", enemy->level, entities::Character::kMinLevel, entities::Character::kMaxLevel))
             enemy->recalculateStats();
-        ImGui::SameLine();
-        if (ImGui::Button(tr("Level up")) && enemy->level < entities::Character::kMaxLevel)
+        if (gui::sameLineButton(tr("Level up")) && enemy->level < entities::Character::kMaxLevel)
         {
             ++enemy->level;
             enemy->recalculateStats();
@@ -562,7 +561,7 @@ namespace dnd::gui::editor
         ImGui::SetNextItemWidth(ImGui::GetFontSize() * 10.f);
         intField("##init", enemy->initiativeBonus, -10, 20);
 
-        if (ImGui::SmallButton(tr("Recalculate AC / HP / Init from class & gear")))
+        if (gui::wrappedButton(tr("Recalculate AC / HP / Init from class & gear"), true))
             enemy->recalculateStats();
 
         if (ImGui::CollapsingHeader(tr("Abilities")))
@@ -599,10 +598,10 @@ namespace dnd::gui::editor
             const std::string sceneName = scene.title.empty() ? currentScene : scene.title;
             if (attached)
             {
-                if (ImGui::Button((std::string(tr("Detach from \"")) + sceneName + "\"").c_str()))
+                if (gui::wrappedButton((std::string(tr("Detach from \"")) + sceneName + "\"").c_str()))
                     detachEnemy(graph, currentScene, enemyId);
             }
-            else if (ImGui::Button((std::string(tr("Attach to \"")) + sceneName + "\"").c_str()))
+            else if (gui::wrappedButton((std::string(tr("Attach to \"")) + sceneName + "\"").c_str()))
             {
                 attachEnemy(graph, currentScene, enemyId);
             }
@@ -617,7 +616,7 @@ namespace dnd::gui::editor
         ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.55f, 0.15f, 0.15f, 1.f));
         ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.75f, 0.2f, 0.2f, 1.f));
         const std::string removePopup = dnd::core::i18n::trId("Remove monster##confirm_remove");
-        if (ImGui::Button(tr("Remove monster...")))
+        if (gui::wrappedButton(tr("Remove monster...")))
             ImGui::OpenPopup(removePopup.c_str());
         ImGui::PopStyleColor(2);
 
