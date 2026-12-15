@@ -35,6 +35,29 @@ namespace dnd::gui
     /// в этом кадре; актуальное значение возвращается через value.
     bool imageToggle(core::ResourceManager &res, const char *strId, bool &value);
 
+    /// Переносит следующий виджет на ту же строку, только если он шириной nextWidth помещается
+    /// в оставшееся пространство текущей области (окна, боковой панели или ячейки таблицы).
+    bool sameLineIfFits(float nextWidth);
+
+    /// Ширина обычной или компактной кнопки ImGui (с учётом скрытой части после "##").
+    float buttonWidth(const char *label);
+
+    /// Ширина ImGui::RadioButton / ImGui::Checkbox (с учётом скрытой части после "##").
+    float radioButtonWidth(const char *label);
+    float checkboxWidth(const char *label);
+
+    /// Ширина texturedButton (без учёта сжатия под доступную ширину, если size.x >= 0).
+    float texturedButtonWidth(const char *label, ImVec2 size = ImVec2(0.f, 0.f),
+                              bool hasIcon = false, float fontScale = 1.f);
+
+    /// Кнопка, которая никогда не вылезает за правую границу области: если подпись не помещается
+    /// в одну строку, текст автоматически переносится внутри кнопки на несколько строк.
+    bool wrappedButton(const char *label, bool small = false);
+
+    /// Ставит кнопку на ту же строку, если она помещается; иначе переносит на следующую строку.
+    /// Если кнопка сама шире области — переносит текст внутри кнопки.
+    bool sameLineButton(const char *label, bool small = false);
+
     /// Поле ввода для std::string (stdlib-обёртка ImGui в проект не входит).
     bool inputText(const char *label, std::string &value, ImGuiInputTextFlags flags = 0);
 

@@ -17,6 +17,8 @@
 #include <imgui.h>
 
 #include <algorithm>
+#include <cmath>
+#include <cstdio>
 #include <filesystem>
 #include <system_error>
 #include <utility>
@@ -261,50 +263,44 @@ namespace dnd::core
     void EditorState::drawToolbar()
     {
         // --- строка 1: файл (системные окна открытия / сохранения) ---
-        if (ImGui::Button(tr("< Back")))
+        if (gui::wrappedButton(tr("< Back")))
             requestAction(Pending::Exit);
-        ImGui::SameLine();
-        if (ImGui::Button(tr("New")))
+        if (gui::sameLineButton(tr("New")))
             requestAction(Pending::New);
-        ImGui::SameLine();
-        if (ImGui::Button(tr("Save")))
+        if (gui::sameLineButton(tr("Save")))
             save();
-        ImGui::SameLine();
-        if (ImGui::Button(tr("Save as...")))
+        if (gui::sameLineButton(tr("Save as...")))
             saveAs();
-        ImGui::SameLine();
-        if (ImGui::Button(tr("Load")))
+        if (gui::sameLineButton(tr("Load")))
             requestAction(Pending::Load);
         if (!m_documentPath.empty())
         {
-            ImGui::SameLine();
-            ImGui::TextDisabled("(%s)", m_documentPath.c_str());
+            const std::string docLabel = "(" + m_documentPath + ")";
+            gui::sameLineIfFits(ImGui::CalcTextSize(docLabel.c_str()).x);
+            ImGui::TextDisabled("%s", docLabel.c_str());
         }
 
         // --- строка 2: добавление узлов и вид ---
         ImGui::TextUnformatted(tr("Add:"));
-        ImGui::SameLine();
-        if (ImGui::Button(tr("Story scene")))
+        if (gui::sameLineButton(tr("Story scene")))
             m_canvas.addNodeAtViewCenter(m_graph, NodeType::Story);
-        ImGui::SameLine();
-        if (ImGui::Button(tr("Fork")))
+        if (gui::sameLineButton(tr("Fork")))
             m_canvas.addNodeAtViewCenter(m_graph, NodeType::Choice);
-        ImGui::SameLine();
-        if (ImGui::Button(tr("Random table")))
+        if (gui::sameLineButton(tr("Random table")))
             m_canvas.addNodeAtViewCenter(m_graph, NodeType::Random);
-        ImGui::SameLine();
-        ImGui::TextUnformatted(" | ");
-        ImGui::SameLine();
-        if (ImGui::Button(tr("Fit view")))
+        if (gui::sameLineIfFits(ImGui::CalcTextSize(" | ").x))
+            ImGui::TextUnformatted(" | ");
+        if (gui::sameLineButton(tr("Fit view")))
             m_canvas.fitToContent();
-        ImGui::SameLine();
-        if (ImGui::Button(tr("Auto layout")))
+        if (gui::sameLineButton(tr("Auto layout")))
         {
             ed::autoLayout(m_graph);
             m_canvas.fitToContent();
         }
-        ImGui::SameLine();
-        ImGui::Text(tr("Zoom %d%%"), static_cast<int>(m_canvas.zoom() * 100.f + 0.5f));
+        char zoomBuf[32];
+        std::snprintf(zoomBuf, sizeof(zoomBuf), tr("Zoom %d%%"), static_cast<int>(m_canvas.zoom() * 100.f + 0.5f));
+        gui::sameLineIfFits(ImGui::CalcTextSize(zoomBuf).x);
+        ImGui::TextUnformatted(zoomBuf);
     }
 
     void EditorState::drawSceneTab()
@@ -327,8 +323,7 @@ namespace dnd::core
     void EditorState::drawScenarioTab()
     {
         ImGui::TextUnformatted(tr("Scenario title"));
-        ImGui::SetNextItemWidth(-FLT_MIN);
-        ed::inputTextStd("##scenario_title", m_graph.title);
+        ed::inputWrappedTextStd("##scenario_title", m_graph.title, 1, 3);
 
         ImGui::TextUnformatted(tr("Description"));
         ed::inputMultilineStd("##scenario_description", m_graph.description, 5);
@@ -495,13 +490,14 @@ namespace dnd::core
     void EditorState::drawUi()
     {
         applyAdaptiveScale();
-        const sf::Vector2u size = context().window.getSize();
+        const ImGuiViewport *viewport = ImGui::GetMainViewport();
 
-        ImGui::SetNextWindowPos(ImVec2(0.f, 0.f), ImGuiCond_Always);
-        ImGui::SetNextWindowSize(ImVec2(static_cast<float>(size.x), static_cast<float>(size.y)), ImGuiCond_Always);
+        ImGui::SetNextWindowPos(viewport->Pos, ImGuiCond_Always);
+        ImGui::SetNextWindowSize(viewport->Size, ImGuiCond_Always);
         ImGui::Begin("Scenario Editor", nullptr,
                      ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoCollapse |
-                         ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoTitleBar);
+                         ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoTitleBar |
+                         ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
 
         drawToolbar();
         ImGui::Separator();
@@ -509,12 +505,16 @@ namespace dnd::core
         m_issues = m_graph.validate();
 
         const ImVec2 avail = ImGui::GetContentRegionAvail();
-        const float statusHeight = ImGui::GetFrameHeightWithSpacing();
+        const float itemSpaceY = ImGui::GetStyle().ItemSpacing.y;
+        const float statusHeight = ImGui::GetTextLineHeight() + itemSpaceY;
         const float spacing = ImGui::GetStyle().ItemSpacing.x;
-        const float sideWidth = std::max(avail.x * 0.34f, ImGui::GetFontSize() * 22.f);
-        const float bodyHeight = std::max(avail.y - statusHeight, 50.f);
+        const float maxSideWidth = std::max(120.f, avail.x - 100.f - spacing);
+        const float sideWidth = std::clamp(std::max(avail.x * 0.34f, ImGui::GetFontSize() * 22.f),
+                                           120.f, maxSideWidth);
+        const float canvasWidth = std::max(std::floor(avail.x - sideWidth - spacing), 100.f);
+        const float bodyHeight = std::max(std::floor(avail.y - statusHeight), 50.f);
 
-        m_canvas.draw(m_graph, m_issues, ImVec2(std::max(avail.x - sideWidth - spacing, 100.f), bodyHeight));
+        m_canvas.draw(m_graph, m_issues, ImVec2(canvasWidth, bodyHeight));
 
         NodeId deleteRequest;
         if (m_canvas.takeDeleteRequest(deleteRequest))
@@ -528,10 +528,12 @@ namespace dnd::core
 
         // --- строка состояния ---
         ImGui::Text(tr("%d scene(s)"), static_cast<int>(m_graph.size()));
-        ImGui::SameLine();
         if (!m_status.empty())
+        {
+            ImGui::SameLine();
             ImGui::TextColored(m_statusIsError ? ImVec4(0.95f, 0.4f, 0.35f, 1.f) : ImVec4(0.6f, 0.85f, 0.6f, 1.f),
                                "  %s", m_status.c_str());
+        }
 
         drawModals();
         if (m_autosave.hasNotice())

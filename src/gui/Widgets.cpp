@@ -87,6 +87,18 @@ namespace dnd::gui
                 return nullptr;
             }
         }
+
+        const char *findRenderedTextEnd(const char *text)
+        {
+            const char *p = text;
+            while (*p != '\0')
+            {
+                if (p[0] == '#' && p[1] == '#')
+                    return p;
+                ++p;
+            }
+            return p;
+        }
     } // namespace
 
     float buttonFitScale(const char *label, bool hasIcon, const ImVec2 &size, float fontScale)
@@ -111,19 +123,27 @@ namespace dnd::gui
 
         // size.x < 0 - растянуть на всю доступную ширину (одинаковые кнопки), текст при
         // необходимости уменьшается. size.x > 0 - минимальная ширина: если текст крупнее,
-        // кнопка расширяется. size.x == 0 - подогнать по тексту.
+        // кнопка расширяется, но не шире доступной области. size.x == 0 - подогнать по тексту.
+        const float regionAvailX = ImGui::GetContentRegionAvail().x;
         if (fillWidth)
-            size.x = ImGui::GetContentRegionAvail().x + size.x + 1.f;
-        const float availW = fillWidth ? size.x : FLT_MAX;
+            size.x = std::max(1.f, regionAvailX + size.x + 1.f);
         const float availH = fixedHeight ? size.y : FLT_MAX;
+        float availW = fillWidth ? size.x : FLT_MAX;
         fontSize = fittedButtonFontSize(font, fontSize, label, iconPath != nullptr, availW, availH);
 
-        const ImVec2 textSize = font->CalcTextSizeA(fontSize, FLT_MAX, 0.f, label);
-        const float iconDim = fontSize * 1.1f;
+        ImVec2 textSize = font->CalcTextSizeA(fontSize, FLT_MAX, 0.f, label);
+        float iconDim = fontSize * 1.1f;
         if (!fillWidth)
         {
             const float needed = textSize.x + kButtonPadX * 2.f + (iconPath ? iconDim + kButtonIconGap : 0.f);
             size.x = std::max(size.x, needed);
+            if (regionAvailX > 1.f && size.x > regionAvailX)
+            {
+                size.x = regionAvailX;
+                fontSize = fittedButtonFontSize(font, fontSize, label, iconPath != nullptr, size.x, availH);
+                textSize = font->CalcTextSizeA(fontSize, FLT_MAX, 0.f, label);
+                iconDim = fontSize * 1.1f;
+            }
         }
         if (!fixedHeight)
             size.y = fontSize + ImGui::GetStyle().FramePadding.y * 2.f + 8.f;
@@ -242,6 +262,87 @@ namespace dnd::gui
         return clicked;
     }
 
+    bool sameLineIfFits(float nextWidth)
+    {
+        const float contentRight = ImGui::GetCursorScreenPos().x + ImGui::GetContentRegionAvail().x;
+        const float nextRight = ImGui::GetItemRectMax().x + ImGui::GetStyle().ItemSpacing.x + nextWidth;
+        if (nextRight <= contentRight + 0.5f)
+        {
+            ImGui::SameLine();
+            return true;
+        }
+        return false;
+    }
+
+    float buttonWidth(const char *label)
+    {
+        return ImGui::CalcTextSize(label, nullptr, true).x + ImGui::GetStyle().FramePadding.x * 2.f;
+    }
+
+    float radioButtonWidth(const char *label)
+    {
+        const ImVec2 labelSize = ImGui::CalcTextSize(label, nullptr, true);
+        return ImGui::GetFrameHeight() +
+               (labelSize.x > 0.f ? ImGui::GetStyle().ItemInnerSpacing.x + labelSize.x : 0.f);
+    }
+
+    float checkboxWidth(const char *label)
+    {
+        return radioButtonWidth(label);
+    }
+
+    float texturedButtonWidth(const char *label, ImVec2 size, bool hasIcon, float fontScale)
+    {
+        ImFont *font = ImGui::GetFont();
+        const float availH = size.y > 0.f ? size.y : FLT_MAX;
+        const float fontSize = fittedButtonFontSize(font, ImGui::GetFontSize() * fontScale, label, hasIcon, FLT_MAX, availH);
+        const ImVec2 textSize = font->CalcTextSizeA(fontSize, FLT_MAX, 0.f, label);
+        const float iconDim = fontSize * 1.1f;
+        const float needed = textSize.x + kButtonPadX * 2.f + (hasIcon ? iconDim + kButtonIconGap : 0.f);
+        return std::max(size.x, needed);
+    }
+
+    bool wrappedButton(const char *label, bool small)
+    {
+        const char *textEnd = findRenderedTextEnd(label);
+        const ImGuiStyle &style = ImGui::GetStyle();
+        const ImVec2 pad(style.FramePadding.x, small ? 0.f : style.FramePadding.y);
+        const float availW = ImGui::GetContentRegionAvail().x;
+        const ImVec2 singleLine = ImGui::CalcTextSize(label, textEnd, false);
+
+        if (textEnd == label || availW <= pad.x * 2.f + 1.f || singleLine.x + pad.x * 2.f <= availW + 0.5f)
+            return small ? ImGui::SmallButton(label) : ImGui::Button(label);
+
+        const float wrapW = std::max(1.f, availW - pad.x * 2.f);
+        const ImVec2 wrappedSize = ImGui::CalcTextSize(label, textEnd, false, wrapW);
+        const float padY = small ? std::max(2.f, style.FramePadding.y * 0.5f) : style.FramePadding.y;
+        const ImVec2 btnSize(availW, wrappedSize.y + padY * 2.f);
+
+        const ImVec2 pos = ImGui::GetCursorScreenPos();
+        const bool pressed = ImGui::InvisibleButton(label, btnSize);
+        const bool hovered = ImGui::IsItemHovered();
+        const bool active = ImGui::IsItemActive();
+
+        ImDrawList *drawList = ImGui::GetWindowDrawList();
+        const ImU32 bgCol = ImGui::GetColorU32(active ? ImGuiCol_ButtonActive
+                                                       : (hovered ? ImGuiCol_ButtonHovered : ImGuiCol_Button));
+        const ImVec2 posMax(pos.x + btnSize.x, pos.y + btnSize.y);
+        drawList->AddRectFilled(pos, posMax, bgCol, style.FrameRounding);
+        if (style.FrameBorderSize > 0.f)
+            drawList->AddRect(pos, posMax, ImGui::GetColorU32(ImGuiCol_Border), style.FrameRounding, 0,
+                              style.FrameBorderSize);
+
+        drawList->AddText(ImGui::GetFont(), ImGui::GetFontSize(), ImVec2(pos.x + pad.x, pos.y + padY),
+                          ImGui::GetColorU32(ImGuiCol_Text), label, textEnd, wrapW);
+        return pressed;
+    }
+
+    bool sameLineButton(const char *label, bool small)
+    {
+        sameLineIfFits(buttonWidth(label));
+        return wrappedButton(label, small);
+    }
+
     bool inputText(const char *label, std::string &value, ImGuiInputTextFlags flags)
     {
         char buffer[128];
@@ -304,9 +405,7 @@ namespace dnd::gui
             if (!first)
             {
                 // Следующий тег не помещается в строку — переносим на новую.
-                const float needed = ImGui::GetStyle().ItemSpacing.x + ImGui::CalcTextSize(tag.c_str()).x;
-                if (needed <= ImGui::GetContentRegionAvail().x)
-                    ImGui::SameLine();
+                sameLineIfFits(ImGui::CalcTextSize(tag.c_str()).x);
             }
             ImGui::TextColored(conditionColor(condition), "%s", tag.c_str());
             first = false;

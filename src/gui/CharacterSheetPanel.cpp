@@ -122,10 +122,9 @@ namespace dnd::gui
 
         ImGui::Text(tr("Class: %s   Hit die: d%d"), tr(c.classData().displayName), c.hitDieSize());
 
-        if (ImGui::Button(tr("Level up")))
+        if (wrappedButton(tr("Level up")))
             c.levelUp();
-        ImGui::SameLine();
-        if (ImGui::Button(tr("Remove character")))
+        if (sameLineButton(tr("Remove character")))
             ImGui::OpenPopup(tr("Remove character?"));
         if (confirmRemovePopup(tr("Remove character?"), c.name))
             m_removeRequested = true;
@@ -234,7 +233,7 @@ namespace dnd::gui
         m_amount = std::max(0, m_amount);
 
         char msg[96];
-        if (ImGui::Button(tr("Damage")))
+        if (wrappedButton(tr("Damage")))
         {
             const int tempBefore = c.temporaryHp();
             const int lost = c.applyDamage(m_amount);
@@ -245,27 +244,24 @@ namespace dnd::gui
                 std::snprintf(msg, sizeof(msg), tr("Took %d damage."), lost);
             m_status = msg;
         }
-        ImGui::SameLine();
-        if (ImGui::Button(tr("Heal")))
+        if (sameLineButton(tr("Heal")))
         {
             std::snprintf(msg, sizeof(msg), tr("Healed %d HP."), c.heal(m_amount));
             m_status = msg;
         }
-        ImGui::SameLine();
-        if (ImGui::Button(tr("Grant temp HP")))
+        if (sameLineButton(tr("Grant temp HP")))
         {
             c.grantTemporaryHp(m_amount);
             std::snprintf(msg, sizeof(msg), tr("Temp HP is now %d."), c.temporaryHp());
             m_status = msg;
         }
 
-        if (ImGui::Button(tr("Long rest")))
+        if (wrappedButton(tr("Long rest")))
         {
             c.longRest();
             m_status = tr("Long rest: HP and spell slots restored.");
         }
-        ImGui::SameLine();
-        if (ImGui::Button(tr("Short rest")))
+        if (sameLineButton(tr("Short rest")))
         {
             c.shortRest();
             m_status = c.classData().caster == CasterType::Pact ? tr("Short rest: pact slots restored.")
@@ -282,7 +278,7 @@ namespace dnd::gui
         else
             conditionBadges(c);
 
-        if (ImGui::Button(tr("Edit conditions")))
+        if (wrappedButton(tr("Edit conditions")))
             ImGui::OpenPopup("conditions");
         if (ImGui::BeginPopup("conditions"))
         {
@@ -292,8 +288,7 @@ namespace dnd::gui
 
         // Собственное состояние (например, "Blessed"), которого нет в каталоге.
         inputText(trId("Custom##condition").c_str(), m_customCondition);
-        ImGui::SameLine();
-        if (ImGui::Button(trId("Add##condition").c_str()))
+        if (sameLineButton(trId("Add##condition").c_str()))
         {
             const std::size_t first = m_customCondition.find_first_not_of(" \t");
             if (first != std::string::npos)
@@ -347,12 +342,11 @@ namespace dnd::gui
             ImGui::Text("%d / %d", slots.current(level), slots.max(level));
             ImGui::TableSetColumnIndex(2);
             ImGui::BeginDisabled(!slots.hasSlot(level));
-            if (ImGui::SmallButton(tr("Use")))
+            if (wrappedButton(tr("Use"), true))
                 slots.use(level);
             ImGui::EndDisabled();
-            ImGui::SameLine();
             ImGui::BeginDisabled(slots.current(level) >= slots.max(level));
-            if (ImGui::SmallButton(tr("Restore")))
+            if (sameLineButton(tr("Restore"), true))
                 slots.restore(level);
             ImGui::EndDisabled();
             ImGui::PopID();
@@ -420,33 +414,37 @@ namespace dnd::gui
                 ImGui::TextWrapped("%s", describeItem(item).c_str());
 
                 ImGui::TableSetColumnIndex(5);
+                bool firstAction = true;
+                auto actionButton = [&](const char *lbl) -> bool
+                {
+                    const bool clicked = firstAction ? wrappedButton(lbl, true) : sameLineButton(lbl, true);
+                    firstAction = false;
+                    return clicked;
+                };
                 if (item.isEquippable())
                 {
-                    if (ImGui::SmallButton(item.equipped ? tr("Unequip") : tr("Equip")))
+                    if (actionButton(item.equipped ? tr("Unequip") : tr("Equip")))
                     {
                         action = item.equipped ? Action::Unequip : Action::Equip;
                         actionIndex = i;
                     }
-                    ImGui::SameLine();
                 }
                 if (m_mode == Mode::Play && item.type == ItemType::Consumable)
                 {
-                    if (ImGui::SmallButton(tr("Use")))
+                    if (actionButton(tr("Use")))
                     {
                         action = Action::Use;
                         actionIndex = i;
                     }
-                    ImGui::SameLine();
                 }
-                if (ImGui::SmallButton(tr("Drop 1")))
+                if (actionButton(tr("Drop 1")))
                 {
                     action = Action::DropOne;
                     actionIndex = i;
                 }
                 if (item.quantity > 1)
                 {
-                    ImGui::SameLine();
-                    if (ImGui::SmallButton(tr("Drop all")))
+                    if (actionButton(tr("Drop all")))
                     {
                         action = Action::DropAll;
                         actionIndex = i;
@@ -490,7 +488,7 @@ namespace dnd::gui
         }
         ImGui::InputInt(trId("Quantity##preset").c_str(), &m_presetQuantity);
         m_presetQuantity = std::clamp(m_presetQuantity, 1, 999);
-        if (ImGui::Button(tr("Add from catalog")))
+        if (wrappedButton(tr("Add from catalog")))
         {
             Item item = presets[static_cast<std::size_t>(m_presetIndex)];
             item.quantity = m_presetQuantity;
@@ -513,7 +511,7 @@ namespace dnd::gui
             inputText(tr("Damage"), m_customDamage);
             inputText(tr("Damage type"), m_customDamageType);
             ImGui::Checkbox(tr("Finesse"), &m_customFinesse);
-            ImGui::SameLine();
+            sameLineIfFits(checkboxWidth(tr("Ranged")));
             ImGui::Checkbox(tr("Ranged"), &m_customRanged);
             break;
         case ItemType::Armor:
@@ -535,7 +533,7 @@ namespace dnd::gui
         }
 
         ImGui::BeginDisabled(m_customName.empty());
-        if (ImGui::Button(tr("Add custom item")))
+        if (wrappedButton(tr("Add custom item")))
         {
             Item item;
             item.name = m_customName;
