@@ -1,6 +1,7 @@
 #include "utils/FileDialog.hpp"
 
 #include "UtilsInternal.hpp"
+#include "core/Localization.hpp"
 #include "utils/ExecutablePath.hpp"
 
 #include <SFML/Graphics/RenderWindow.hpp>
@@ -145,7 +146,7 @@ namespace dnd::utils
             else if (result == NFD_ERROR)
             {
                 const char *err = NFD_GetError();
-                out.error = err ? err : "file dialog error";
+                out.error = err ? err : core::i18n::tr("file dialog error");
             }
             return out;
         }
@@ -154,9 +155,9 @@ namespace dnd::utils
         {
             NfdSession session;
             if (!session.ok())
-                return {std::nullopt, NFD_GetError() ? NFD_GetError() : "cannot open file dialog"};
+                return {std::nullopt, NFD_GetError() ? NFD_GetError() : core::i18n::tr("cannot open file dialog")};
 
-            const nfdu8filteritem_t filter{type.description, type.extension};
+            const nfdu8filteritem_t filter{core::i18n::tr(type.description), type.extension};
             nfdopendialogu8args_t args{};
             args.filterList = &filter;
             args.filterCount = 1;
@@ -175,9 +176,9 @@ namespace dnd::utils
         {
             NfdSession session;
             if (!session.ok())
-                return {std::nullopt, NFD_GetError() ? NFD_GetError() : "cannot open file dialog"};
+                return {std::nullopt, NFD_GetError() ? NFD_GetError() : core::i18n::tr("cannot open file dialog")};
 
-            const nfdu8filteritem_t filter{type.description, type.extension};
+            const nfdu8filteritem_t filter{core::i18n::tr(type.description), type.extension};
             nfdsavedialogu8args_t args{};
             args.filterList = &filter;
             args.filterCount = 1;
@@ -270,7 +271,7 @@ namespace dnd::utils
             int pipefd[2]{-1, -1};
             if (::pipe(pipefd) != 0)
             {
-                err = "cannot create pipe for file dialog";
+                err = core::i18n::tr("cannot create pipe for file dialog");
                 return false;
             }
 
@@ -279,7 +280,7 @@ namespace dnd::utils
             {
                 ::close(pipefd[0]);
                 ::close(pipefd[1]);
-                err = "cannot fork file dialog process";
+                err = core::i18n::tr("cannot fork file dialog process");
                 return false;
             }
 
@@ -340,7 +341,7 @@ namespace dnd::utils
                     break;
                 if (waited < 0 && errno != EINTR)
                 {
-                    err = "failed waiting for file dialog process";
+                    err = core::i18n::tr("failed waiting for file dialog process");
                     return false;
                 }
                 if (g_appWindow)
@@ -353,7 +354,7 @@ namespace dnd::utils
 
             if (!WIFEXITED(status))
             {
-                err = "file dialog process terminated abnormally";
+                err = core::i18n::tr("file dialog process terminated abnormally");
                 return false;
             }
             exitCode = WEXITSTATUS(status);
@@ -370,11 +371,12 @@ namespace dnd::utils
             if (zenity.empty() && kdialog.empty())
             {
                 return {std::nullopt,
-                        "no file dialog backend found (install zenity, kdialog, or rebuild with libgtk-3-dev)"};
+                        core::i18n::tr("no file dialog backend found (install zenity, kdialog, or rebuild with libgtk-3-dev)")};
             }
 
             const std::string dir = detail::toUtf8(startDir);
             const std::string name = save ? normalizeSaveName(type, defaultName) : std::string();
+            const char *desc = core::i18n::tr(type.description);
 
             std::vector<std::string> args;
             if (!zenity.empty())
@@ -385,11 +387,11 @@ namespace dnd::utils
                 {
                     args.push_back("--save");
                     args.push_back("--confirm-overwrite");
-                    args.push_back("--title=Save file");
+                    args.push_back(std::string("--title=") + core::i18n::tr("Save file"));
                 }
                 else
                 {
-                    args.push_back("--title=Open file");
+                    args.push_back(std::string("--title=") + core::i18n::tr("Open file"));
                 }
 
                 if (!dir.empty() && !name.empty())
@@ -399,9 +401,9 @@ namespace dnd::utils
                 else if (!name.empty())
                     args.push_back("--filename=" + name);
 
-                args.push_back(std::string("--file-filter=") + type.description + " (*." + type.extension + ") | *." +
+                args.push_back(std::string("--file-filter=") + desc + " (*." + type.extension + ") | *." +
                                type.extension);
-                args.push_back("--file-filter=All files | *");
+                args.push_back(std::string("--file-filter=") + core::i18n::tr("All files") + " | *");
             }
             else
             {
@@ -417,7 +419,7 @@ namespace dnd::utils
                 else
                     args.push_back(".");
 
-                args.push_back(std::string(type.description) + " (*." + type.extension + ")");
+                args.push_back(std::string(desc) + " (*." + type.extension + ")");
             }
 
             std::string selected;
@@ -430,7 +432,7 @@ namespace dnd::utils
                 return {detail::fromUtf8(selected.c_str()), {}};
             if (exitCode == 1 || (!zenity.empty() && exitCode == 5))
                 return {};
-            return {std::nullopt, "file dialog exited with code " + std::to_string(exitCode)};
+            return {std::nullopt, std::string(core::i18n::tr("file dialog exited with code ")) + std::to_string(exitCode)};
         }
 #endif
     } // namespace
@@ -458,7 +460,7 @@ namespace dnd::utils
 #else
         (void)type;
         (void)startDir;
-        return {std::nullopt, "native file dialog support is disabled in this build"};
+        return {std::nullopt, core::i18n::tr("native file dialog support is disabled in this build")};
 #endif
     }
 
@@ -484,7 +486,7 @@ namespace dnd::utils
         (void)type;
         (void)startDir;
         (void)defaultName;
-        return {std::nullopt, "native file dialog support is disabled in this build"};
+        return {std::nullopt, core::i18n::tr("native file dialog support is disabled in this build")};
 #endif
     }
 

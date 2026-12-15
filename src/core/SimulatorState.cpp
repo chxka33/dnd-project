@@ -45,7 +45,7 @@ namespace dnd::core
         {
             std::string text;
             if (loot.gold > 0)
-                text = std::to_string(loot.gold) + " gp";
+                text = std::to_string(loot.gold) + tr(" gp");
             for (const LootItem &item : loot.items)
             {
                 if (item.quantity <= 0 || item.name.empty())
@@ -206,7 +206,7 @@ namespace dnd::core
         }
         ImGui::EndChild();
 
-        ImGui::SetNextItemWidth(-ImGui::CalcTextSize("Add note").x - ImGui::GetStyle().ItemSpacing.x * 3.f -
+        ImGui::SetNextItemWidth(-ImGui::CalcTextSize(tr("Add note")).x - ImGui::GetStyle().ItemSpacing.x * 3.f -
                                 ImGui::GetStyle().FramePadding.x * 2.f);
         const bool submitted = ed::inputTextStd("##note", m_note, ImGuiInputTextFlags_EnterReturnsTrue);
         ImGui::SameLine();
@@ -357,7 +357,7 @@ namespace dnd::core
                 ImGui::TextColored(kAccent, tr("Rolled %d (d%d): %s"), last->roll, last->diceSides, last->label.c_str());
                 if (!last->next.empty() && graph.contains(last->next))
                 {
-                    const std::string go = "Go to " + sceneLabel(graph, last->next);
+                    const std::string go = std::string(tr("Go to ")) + sceneLabel(graph, last->next);
                     if (ImGui::Button(go.c_str()))
                         m_runner.followLastRoll();
                 }
@@ -384,11 +384,11 @@ namespace dnd::core
             ImGui::SameLine();
             const std::string label = std::string(tr("Force jump to")) + " \"" + sceneLabel(graph, selected) + "\"";
             if (ImGui::SmallButton(label.c_str()))
-                m_runner.moveToNode(selected, "DM override");
+                m_runner.moveToNode(selected, tr("DM override"));
         }
         NodeId jump;
         if (ed::nodeCombo(tr("Jump to any scene"), graph, jump, m_runner.currentNodeId()) && !jump.empty())
-            m_runner.moveToNode(jump, "DM override");
+            m_runner.moveToNode(jump, tr("DM override"));
 
         const Node *node = m_runner.currentNode();
         if (!node)
@@ -413,7 +413,7 @@ namespace dnd::core
             const CheckDefinition &c = *node->check;
             ImGui::SeparatorText(tr("Challenge"));
             ImGui::Text(tr("%s %s%s%s, DC %d"), c.type == CheckType::SavingThrow ? tr("Saving throw") : tr("Skill check"),
-                        tr(toString(c.ability)), c.skill.empty() ? "" : " / ", c.skill.c_str(), c.dc);
+                        tr(entities::fullName(c.ability)), c.skill.empty() ? "" : " / ", c.skill.c_str(), c.dc);
             ImGui::SameLine();
             if (ImGui::SmallButton(tr("Open in Combat tab")))
                 m_focusTab = 2;
@@ -427,7 +427,7 @@ namespace dnd::core
             for (const std::string &id : node->enemyIds)
             {
                 const EnemyTemplate *tpl = graph.findEnemy(id);
-                ImGui::BulletText("%s", tpl ? tpl->name.c_str() : (id + " (missing)").c_str());
+                ImGui::BulletText("%s", tpl ? tpl->name.c_str() : (id + tr(" (missing)")).c_str());
             }
             if (ImGui::Button(tr("Load foes into combat tracker")))
             {

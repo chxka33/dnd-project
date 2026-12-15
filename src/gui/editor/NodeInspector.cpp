@@ -350,7 +350,7 @@ namespace dnd::gui::editor
         if (choices.empty())
             ImGui::TextDisabled("%s", tr("A fork needs at least one option."));
         if (ImGui::Button(tr("Add option")))
-            node.addChoice("New choice");
+            node.addChoice(tr("New choice"));
     }
 
     void NodeInspector::drawRandomTable(ScenarioGraph &graph, RandomNode &node)
@@ -408,7 +408,7 @@ namespace dnd::gui::editor
         if (ImGui::Button(tr("Add row")))
         {
             const int roll = nextFreeRoll(node);
-            node.addEntry(roll, roll, "New outcome", {});
+            node.addEntry(roll, roll, tr("New outcome"), {});
         }
 
         // --- покрытие кубика ---
@@ -455,7 +455,7 @@ namespace dnd::gui::editor
             detachEnemy(graph, node.id(), detach);
 
         ImGui::SetNextItemWidth(-FLT_MIN);
-        if (ImGui::BeginCombo("##attach", "Attach a monster..."))
+        if (ImGui::BeginCombo("##attach", tr("Attach a monster...")))
         {
             for (const EnemyTemplate &enemy : graph.enemies)
             {

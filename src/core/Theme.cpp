@@ -91,7 +91,16 @@ namespace dnd::core::theme
         ImFont *g_fonts[kFontCount] = {nullptr, nullptr};
         ImFont *g_active = nullptr;
 
-        ImFont *loadFont(const std::filesystem::path &path, float size, int oversample)
+        // Родной размер сетки Press Start 2P (8x8 px). При таком размере в атласе
+        // нет полупрозрачного сглаживания, а GL_NEAREST сохраняет чёткие пиксельные края.
+        constexpr float kPixelFontNativeSize = 8.f;
+        // По высоте строчных и прописных букв Press Start 2P в ~1.88 раза крупнее Alegreya (20 px).
+        // Базовый Scale = 4/3 (10.67 px) выравнивает визуальный размер шрифтов и при типовых
+        // значениях ползунка даёт точные кратные сетки (0.75x -> 8 px, 1.5x -> 16 px, 3.0x -> 32 px).
+        constexpr float kPixelFontBaseScale = 4.f / 3.f;
+        constexpr float kPixelFontCanvasScale = 2.f / 3.f;
+
+        ImFont *loadFont(const std::filesystem::path &path, float size, int oversample, bool pixelSnap = false)
         {
             std::error_code ec;
             if (!std::filesystem::exists(path, ec))
@@ -101,6 +110,7 @@ namespace dnd::core::theme
             ImFontConfig config;
             config.OversampleH = oversample;
             config.OversampleV = oversample;
+            config.PixelSnapH = pixelSnap;
             // Кириллица + латиница + базовая пунктуация одним шрифтом - для переключателя языка.
             return io.Fonts->AddFontFromFileTTF(path.string().c_str(), size, &config,
                                                 io.Fonts->GetGlyphRangesCyrillic());
@@ -117,9 +127,12 @@ namespace dnd::core::theme
         const std::filesystem::path fontsDir = std::filesystem::u8path(assetRoot) / "fonts";
         g_fonts[static_cast<int>(AppConfig::UiFont::Alegreya)] =
             loadFont(fontsDir / "Alegreya.ttf", 20.f, 3);
-        // Пиксельный шрифт: oversampling отключён, иначе контуры размываются.
-        g_fonts[static_cast<int>(AppConfig::UiFont::PressStart2P)] =
-            loadFont(fontsDir / "PressStart2P-Regular.ttf", 16.f, 1);
+        // Пиксельный шрифт: грузим в родной сетке 8 px без oversampling и приводим Scale к Alegreya,
+        // чтобы UI scale ползунок одинаково и плавно управлял размером обоих шрифтов.
+        ImFont *pixelFont = loadFont(fontsDir / "PressStart2P-Regular.ttf", kPixelFontNativeSize, 1, /*pixelSnap=*/true);
+        if (pixelFont != nullptr)
+            pixelFont->Scale = kPixelFontBaseScale;
+        g_fonts[static_cast<int>(AppConfig::UiFont::PressStart2P)] = pixelFont;
 
         if (g_fonts[0] == nullptr && g_fonts[1] == nullptr)
             return false; // ImGui::SFML::UpdateFontTexture() соберёт атлас со встроенным шрифтом
@@ -150,6 +163,11 @@ namespace dnd::core::theme
     bool isPixelFontActive()
     {
         return g_active != nullptr && g_active == g_fonts[static_cast<int>(AppConfig::UiFont::PressStart2P)];
+    }
+
+    float canvasFontScale()
+    {
+        return isPixelFontActive() ? kPixelFontCanvasScale : 1.f;
     }
 
 } // namespace dnd::core::theme

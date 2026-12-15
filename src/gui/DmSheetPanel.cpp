@@ -31,13 +31,13 @@ namespace dnd::gui
 
             std::string text;
             if (const auto dc = c.spellSaveDc())
-                text = "DC " + std::to_string(*dc);
+                text = std::string(tr("DC ")) + std::to_string(*dc);
             for (int level = 1; level <= SpellSlots::kMaxSpellLevel; ++level)
             {
                 if (slots.max(level) == 0)
                     continue;
                 char part[32];
-                std::snprintf(part, sizeof(part), "%sL%d %d/%d", text.empty() ? "" : "  ", level,
+                std::snprintf(part, sizeof(part), tr("%sL%d %d/%d"), text.empty() ? "" : "  ", level,
                               slots.current(level), slots.max(level));
                 text += part;
             }
@@ -49,7 +49,7 @@ namespace dnd::gui
         {
             std::string text;
             if (loot.gold > 0)
-                text = std::to_string(loot.gold) + " gp";
+                text = std::to_string(loot.gold) + tr(" gp");
             for (const scenario::LootItem &item : loot.items)
             {
                 if (item.quantity <= 0 || item.name.empty())

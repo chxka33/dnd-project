@@ -337,7 +337,7 @@ namespace dnd::gui
         if (!custom.empty())
         {
             ImGui::Separator();
-            ImGui::TextDisabled("%s", tr("Custom"));
+            ImGui::TextDisabled("%s", tr("Custom conditions"));
             for (const std::string &name : custom)
             {
                 bool active = true;

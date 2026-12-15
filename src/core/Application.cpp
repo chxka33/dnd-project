@@ -8,6 +8,7 @@
 #include "core/SettingsSerializer.hpp"
 #include "core/SimulatorState.hpp"
 #include "core/Theme.hpp"
+#include "core/UiScale.hpp"
 #include "utils/ExecutablePath.hpp"
 #include "utils/FileDialog.hpp"
 
@@ -125,6 +126,7 @@ namespace dnd::core
         theme::loadFonts(m_resources.assetRoot(), m_config.uiFont);
         if (!ImGui::SFML::UpdateFontTexture())
             throw std::runtime_error("Failed to upload ImGui font atlas");
+        applyUiScale(m_window.getSize(), m_config.uiScale);
     }
 
     void Application::applyWindowIcon()

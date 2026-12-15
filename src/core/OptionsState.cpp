@@ -46,6 +46,13 @@ namespace dnd::core
         // так поля и подписи легче читать и на них проще попадать мышью.
         constexpr float kOptionsScaleBoost = 1.35f;
 
+        /// Единица ширины полей ввода/списков: для широкого моноширинного пиксельного
+        /// шрифта даём дополнительный запас, чтобы длинные подписи не обрезались.
+        float fieldWidthUnit()
+        {
+            return ImGui::GetFontSize() * (theme::isPixelFontActive() ? 1.6f : 1.f);
+        }
+
         struct ResolutionPreset
         {
             const char *label;
@@ -92,8 +99,6 @@ namespace dnd::core
 
     void OptionsState::onEnter()
     {
-        m_previousScale = ImGui::GetIO().FontGlobalScale;
-
         AppConfig &config = context().config;
         m_screenMode = static_cast<int>(config.screenMode);
         m_width = static_cast<int>(config.width);
@@ -103,6 +108,8 @@ namespace dnd::core
         m_uiScale = m_autoUiScale
                         ? automaticUiScale(context().window.getSize())
                         : std::clamp(config.uiScale, kUiMinScale, kUiMaxScale);
+        m_scaleSliderDragging = false;
+        m_scaleSliderWidth = 0.f;
 
         m_autosaveEnabled = config.autosaveEnabled;
         m_autosaveIntervalMinutes = std::clamp(config.autosaveIntervalMinutes,
@@ -127,7 +134,7 @@ namespace dnd::core
         // Настройки пишутся на диск только при выходе из этого экрана,
         // а не после каждого изменения ползунка или переключателя.
         saveSettings();
-        ImGui::GetIO().FontGlobalScale = m_previousScale;
+        applyUiScale(context().window.getSize(), context().config.uiScale);
     }
 
     void OptionsState::handleEvent(const sf::Event &event)
@@ -140,10 +147,10 @@ namespace dnd::core
     {
         const sf::Vector2u windowSize = context().window.getSize();
         const float baseScale = context().config.uiScale > 0.f
-                                    ? context().config.uiScale
+                                    ? std::clamp(context().config.uiScale, kUiMinScale, kUiMaxScale)
                                     : automaticUiScale(windowSize);
         ImGui::GetIO().FontGlobalScale =
-            snapFontScale(std::clamp(baseScale * kOptionsScaleBoost, kUiMinScale, kUiMaxScale));
+            std::clamp(baseScale * kOptionsScaleBoost, kUiMinScale, kUiMaxScale);
     }
 
     void OptionsState::setStatus(std::string text, bool error)
@@ -197,7 +204,8 @@ namespace dnd::core
         ImGui::SeparatorText(tr("Display"));
 
         const char *screenModeNamesLocalized[] = {tr("Windowed"), tr("Fullscreen"), tr("Borderless")};
-        ImGui::SetNextItemWidth(ImGui::GetFontSize() * 14.f);
+        const float unit = fieldWidthUnit();
+        ImGui::SetNextItemWidth(unit * 14.f);
         ImGui::Combo(tr("Window mode"), &m_screenMode, screenModeNamesLocalized,
                      static_cast<int>(sizeof(screenModeNamesLocalized) / sizeof(screenModeNamesLocalized[0])));
 
@@ -207,7 +215,7 @@ namespace dnd::core
             const int preset = matchingResolutionPreset(m_width, m_height);
             const char *preview = preset >= 0 ? kResolutionPresets[preset].label : tr("Custom");
 
-            ImGui::SetNextItemWidth(ImGui::GetFontSize() * 14.f);
+            ImGui::SetNextItemWidth(unit * 14.f);
             if (ImGui::BeginCombo(tr("Resolution preset"), preview))
             {
                 for (int i = 0; i < kResolutionPresetCount; ++i)
@@ -224,10 +232,10 @@ namespace dnd::core
                 ImGui::EndCombo();
             }
 
-            ImGui::SetNextItemWidth(ImGui::GetFontSize() * 6.f);
+            ImGui::SetNextItemWidth(unit * 6.f);
             if (ImGui::InputInt(tr("Width"), &m_width))
                 m_width = std::clamp(m_width, 640, 7680);
-            ImGui::SetNextItemWidth(ImGui::GetFontSize() * 6.f);
+            ImGui::SetNextItemWidth(unit * 6.f);
             if (ImGui::InputInt(tr("Height"), &m_height))
                 m_height = std::clamp(m_height, 480, 4320);
         }
@@ -292,12 +300,18 @@ namespace dnd::core
 
         if (m_autoUiScale)
         {
+            m_scaleSliderDragging = false;
             disabledWrapped(tr("Current automatic scale: %.2fx (window height %u px)."),
                                 automaticUiScale(windowSize), windowSize.y);
         }
         else
         {
-            ImGui::SetNextItemWidth(ImGui::GetFontSize() * 14.f);
+            // Пока пользователь тянет ползунок, фиксируем его ширину: иначе пересчёт FontSize
+            // сдвигает шкалу прямо под курсором и значение начинает дёргаться.
+            const float targetWidth = fieldWidthUnit() * 14.f;
+            if (!m_scaleSliderDragging || m_scaleSliderWidth <= 0.f)
+                m_scaleSliderWidth = targetWidth;
+            ImGui::SetNextItemWidth(m_scaleSliderWidth);
             float scale = m_uiScale;
             if (ImGui::SliderFloat(tr("UI scale"), &scale, kUiMinScale, kUiMaxScale, "%.2fx"))
             {
@@ -305,6 +319,7 @@ namespace dnd::core
                 context().config.uiScale = m_uiScale;
                 applyScale();
             }
+            m_scaleSliderDragging = ImGui::IsItemActive();
             disabledWrapped("%s", tr("Manual scale overrides the automatic fit for all screens."));
         }
     }
@@ -315,8 +330,9 @@ namespace dnd::core
 
         // Выпадающий список: названия языков показываются на самих языках.
         static const char *const kLanguageNames[] = {"English", "Русский"};
+        const float unit = fieldWidthUnit();
         int languageIndex = m_russian ? 1 : 0;
-        ImGui::SetNextItemWidth(ImGui::GetFontSize() * 14.f);
+        ImGui::SetNextItemWidth(unit * 14.f);
         if (ImGui::Combo(tr("Language"), &languageIndex, kLanguageNames, 2))
         {
             m_russian = languageIndex == 1;
@@ -330,7 +346,7 @@ namespace dnd::core
         // Выбор шрифта интерфейса: оба шрифта содержат кириллицу и латиницу.
         static const char *const kFontNames[] = {"Alegreya", "Press Start 2P"};
         int fontIndex = static_cast<int>(context().config.uiFont);
-        ImGui::SetNextItemWidth(ImGui::GetFontSize() * 14.f);
+        ImGui::SetNextItemWidth(unit * 14.f);
         if (ImGui::Combo(tr("Font"), &fontIndex, kFontNames, 2))
         {
             context().config.uiFont = static_cast<AppConfig::UiFont>(fontIndex);
@@ -349,7 +365,7 @@ namespace dnd::core
 
         if (m_autosaveEnabled)
         {
-            ImGui::SetNextItemWidth(ImGui::GetFontSize() * 10.f);
+            ImGui::SetNextItemWidth(fieldWidthUnit() * 10.f);
             if (ImGui::InputInt(tr("Interval (minutes)"), &m_autosaveIntervalMinutes, 1, 5))
             {
                 m_autosaveIntervalMinutes = std::clamp(m_autosaveIntervalMinutes,
@@ -407,6 +423,8 @@ namespace dnd::core
 
         m_autoUiScale = true;
         m_uiScale = automaticUiScale(context().window.getSize());
+        m_scaleSliderDragging = false;
+        m_scaleSliderWidth = 0.f;
 
         m_autosaveEnabled = defaults.autosaveEnabled;
         m_autosaveIntervalMinutes = defaults.autosaveIntervalMinutes;

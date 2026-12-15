@@ -7,6 +7,7 @@
 #include <string>
 #include <unordered_map>
 #include "core/Localization.hpp"
+#include "core/Theme.hpp"
 
 using dnd::core::i18n::tr;
 
@@ -450,7 +451,7 @@ namespace dnd::gui::editor
             if (m_zoom >= 0.6f && !g.link.label.empty())
             {
                 const std::string text = truncateUtf8(g.link.label, 22);
-                const float fontSize = 12.f * m_zoom;
+                const float fontSize = 12.f * m_zoom * dnd::core::theme::canvasFontScale();
                 const ImVec2 mid = bezierPoint(g.p0, g.p1, g.p2, g.p3, 0.5f);
                 const ImVec2 ts = font->CalcTextSizeA(fontSize, FLT_MAX, 0.f, text.c_str());
                 const ImVec2 pad(4.f * m_zoom, 2.f * m_zoom);
@@ -536,6 +537,7 @@ namespace dnd::gui::editor
             }
             dl->AddRect(min, max, border, rounding, 0, borderThickness * std::max(m_zoom, 0.7f));
 
+            const float fontScale = dnd::core::theme::canvasFontScale();
             if (showText)
             {
                 const float pad = 8.f * m_zoom;
@@ -543,7 +545,7 @@ namespace dnd::gui::editor
                 // Заголовок.
                 const std::string title = node->title.empty() ? node->id() : node->title;
                 const ImVec4 titleClip(min.x + pad, min.y, max.x - pad, min.y + titleH);
-                dl->AddText(font, 15.f * m_zoom, ImVec2(min.x + pad, min.y + 6.f * m_zoom),
+                dl->AddText(font, 15.f * m_zoom * fontScale, ImVec2(min.x + pad, min.y + 6.f * m_zoom),
                             IM_COL32(250, 245, 232, 255), title.c_str(), nullptr, 0.f, &titleClip);
 
                 if (showDetails)
@@ -552,7 +554,7 @@ namespace dnd::gui::editor
                     const ImVec4 bodyClip(min.x + pad, min.y + titleH + 4.f * m_zoom, max.x - pad,
                                           max.y - 22.f * m_zoom);
                     if (!node->summary.empty())
-                        dl->AddText(font, 13.f * m_zoom, ImVec2(bodyClip.x, bodyClip.y),
+                        dl->AddText(font, 13.f * m_zoom * fontScale, ImVec2(bodyClip.x, bodyClip.y),
                                     IM_COL32(215, 205, 185, 255), node->summary.c_str(), nullptr,
                                     bodyClip.z - bodyClip.x, &bodyClip);
 
@@ -579,7 +581,7 @@ namespace dnd::gui::editor
                     if (!node->enemyIds.empty())
                         footer += std::string("  |  ") + tr("Foes ") + std::to_string(node->enemyIds.size());
                     const ImVec4 footClip(min.x + pad, max.y - 20.f * m_zoom, max.x - pad, max.y);
-                    dl->AddText(font, 12.f * m_zoom, ImVec2(footClip.x, footClip.y + 3.f * m_zoom),
+                    dl->AddText(font, 12.f * m_zoom * fontScale, ImVec2(footClip.x, footClip.y + 3.f * m_zoom),
                                 IM_COL32(150, 140, 125, 255), footer.c_str(), nullptr, 0.f, &footClip);
                 }
             }
@@ -588,7 +590,7 @@ namespace dnd::gui::editor
             float badgeX = min.x;
             if (node->id() == graph.startId())
             {
-                const float fs = 12.f * std::max(m_zoom, 0.7f);
+                const float fs = 12.f * std::max(m_zoom, 0.7f) * fontScale;
                 const ImVec2 ts = font->CalcTextSizeA(fs, FLT_MAX, 0.f, tr("START"));
                 const ImVec2 tl(min.x, min.y - ts.y - 6.f * m_zoom);
                 dl->AddRectFilled(tl, ImVec2(tl.x + ts.x + 10.f * m_zoom, min.y - 1.f), IM_COL32(60, 150, 70, 255),
@@ -601,7 +603,7 @@ namespace dnd::gui::editor
             // Метка «партия здесь».
             if (isActive)
             {
-                const float fs = 12.f * std::max(m_zoom, 0.7f);
+                const float fs = 12.f * std::max(m_zoom, 0.7f) * fontScale;
                 const ImVec2 ts = font->CalcTextSizeA(fs, FLT_MAX, 0.f, tr("PARTY"));
                 const ImVec2 tl(badgeX, min.y - ts.y - 6.f * m_zoom);
                 dl->AddRectFilled(tl, ImVec2(tl.x + ts.x + 10.f * m_zoom, min.y - 1.f), IM_COL32(40, 170, 110, 255),

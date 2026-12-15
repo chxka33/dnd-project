@@ -38,7 +38,7 @@ namespace dnd::core
 
         // Шапка: крупное название проекта слева, версия справа.
         {
-            const char *title = "D&D Project";
+            const char *title = tr("D&D Project");
             const char *version = kAppVersion;
             ImFont *font = ImGui::GetFont();
             const float baseSize = ImGui::GetFontSize();

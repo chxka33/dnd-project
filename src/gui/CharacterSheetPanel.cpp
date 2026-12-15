@@ -203,8 +203,9 @@ namespace dnd::gui
 
         const Item *armor = c.inventory().equippedArmor();
         const Item *shield = c.inventory().equippedShield();
-        ImGui::TextColored(kMuted, tr("Armor: %s   Shield: %s"), armor ? armor->name.c_str() : "none",
-                           shield ? shield->name.c_str() : "none");
+        ImGui::TextColored(kMuted, tr("Armor: %s   Shield: %s"),
+                           armor ? tr(armor->name.c_str()) : tr("none"),
+                           shield ? tr(shield->name.c_str()) : tr("none"));
 
         int bonus = c.miscArmorClassBonus();
         if (ImGui::InputInt(tr("Misc AC bonus"), &bonus))

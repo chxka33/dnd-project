@@ -135,7 +135,7 @@ namespace dnd::core
     void EditorState::resetScenario()
     {
         m_graph = ScenarioGraph{};
-        m_graph.title = "Untitled scenario";
+        m_graph.title = tr("Untitled scenario");
         m_canvas.clearSelection();
         m_canvas.fitToContent();
         m_bestiary.reset();
@@ -173,7 +173,12 @@ namespace dnd::core
         const fs::path last = fs::u8path(m_documentPath.empty() ? m_lastPath : m_documentPath);
         std::string name = last.empty() ? std::string() : last.stem().u8string();
         if (name.empty())
-            name = m_graph.title.empty() || m_graph.title == "Untitled scenario" ? "new_scenario" : m_graph.title;
+        {
+            const bool isUntitled = m_graph.title.empty() ||
+                                    m_graph.title == "Untitled scenario" ||
+                                    m_graph.title == tr("Untitled scenario");
+            name = isUntitled ? "new_scenario" : m_graph.title;
+        }
 
         const utils::FileDialogResult picked = utils::saveFileDialog(utils::kScenarioFile, utils::dialogStartDir(last), name);
         if (!picked.error.empty())
@@ -396,7 +401,8 @@ namespace dnd::core
                 ImGui::EndTabItem();
             }
             const std::string scenarioLabel =
-                m_issues.empty() ? std::string("Scenario") : "Scenario (" + std::to_string(m_issues.size()) + ")";
+                m_issues.empty() ? std::string(tr("Scenario"))
+                                 : std::string(tr("Scenario")) + " (" + std::to_string(m_issues.size()) + ")";
             if (ImGui::BeginTabItem((scenarioLabel + "###scenario_tab").c_str()))
             {
                 drawScenarioTab();

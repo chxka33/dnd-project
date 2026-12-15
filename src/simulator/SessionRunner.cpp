@@ -1,5 +1,6 @@
 #include "simulator/SessionRunner.hpp"
 
+#include "core/Localization.hpp"
 #include "scenario/ChoiceNode.hpp"
 #include "scenario/RandomNode.hpp"
 #include "scenario/ScenarioSerializer.hpp"
@@ -12,6 +13,7 @@
 namespace dnd::simulator
 {
     using namespace dnd::scenario;
+    using dnd::core::i18n::tr;
 
     // ------------------------------------------------------------------ сценарий
 
@@ -28,9 +30,9 @@ namespace dnd::simulator
         m_lastRoll.reset();
         m_currentNodeId = m_graph.contains(m_graph.startId()) ? m_graph.startId() : NodeId{};
         if (!m_currentNodeId.empty())
-            logEvent("Entered scene: " + sceneName(m_currentNodeId));
+            logEvent(std::string(tr("Entered scene: ")) + sceneName(m_currentNodeId));
         else
-            logEvent("The scenario has no start scene.");
+            logEvent(tr("The scenario has no start scene."));
     }
 
     bool SessionRunner::loadScenario(const std::filesystem::path &filePath, std::string *outError)
@@ -41,7 +43,8 @@ namespace dnd::simulator
         m_graph = std::move(*loaded);
         m_hasScenario = true;
         m_scenarioPath = filePath.u8string();
-        logEvent("Scenario loaded: " + (m_graph.title.empty() ? std::string("(untitled)") : m_graph.title));
+        logEvent(std::string(tr("Scenario loaded: ")) +
+                 (m_graph.title.empty() ? std::string(tr("(untitled)")) : m_graph.title));
         enterStart();
         return true;
     }
@@ -51,7 +54,8 @@ namespace dnd::simulator
         m_graph = std::move(graph);
         m_hasScenario = true;
         m_scenarioPath = std::move(filePath);
-        logEvent("Scenario loaded: " + (m_graph.title.empty() ? std::string("(untitled)") : m_graph.title));
+        logEvent(std::string(tr("Scenario loaded: ")) +
+                 (m_graph.title.empty() ? std::string(tr("(untitled)")) : m_graph.title));
         enterStart();
     }
 
@@ -59,7 +63,7 @@ namespace dnd::simulator
     {
         if (!m_hasScenario)
             return false;
-        logEvent("Scenario restarted.");
+        logEvent(tr("Scenario restarted."));
         enterStart();
         return !m_currentNodeId.empty();
     }
@@ -94,7 +98,7 @@ namespace dnd::simulator
             return false;
         m_currentNodeId = targetId;
         m_lastRoll.reset();
-        std::string text = "Entered scene: " + sceneName(targetId);
+        std::string text = std::string(tr("Entered scene: ")) + sceneName(targetId);
         if (!reason.empty())
             text += " (" + reason + ")";
         logEvent(std::move(text));
@@ -109,12 +113,12 @@ namespace dnd::simulator
         const auto *story = static_cast<const StoryNode *>(node);
         if (story->isEnding())
         {
-            logEvent("The story branch ends at: " + sceneName(node->id()));
+            logEvent(std::string(tr("The story branch ends at: ")) + sceneName(node->id()));
             return false;
         }
         if (!m_graph.contains(story->next()))
         {
-            logEvent("Broken link from: " + sceneName(node->id()));
+            logEvent(std::string(tr("Broken link from: ")) + sceneName(node->id()));
             return false;
         }
         return moveToNode(story->next());
@@ -131,7 +135,7 @@ namespace dnd::simulator
         const Choice &picked = choice->choices()[choiceIndex];
         if (picked.target.empty() || !m_graph.contains(picked.target))
             return false;
-        logEvent("Choice: " + picked.label + " -> " + sceneName(picked.target));
+        logEvent(std::string(tr("Choice: ")) + picked.label + " -> " + sceneName(picked.target));
         return moveToNode(picked.target);
     }
 
@@ -144,8 +148,8 @@ namespace dnd::simulator
             return std::nullopt;
         const RollResult result = static_cast<const RandomNode *>(node)->roll(rng);
         m_lastRoll = result;
-        logEvent("Roll table (d" + std::to_string(result.diceSides) + "): rolled " + std::to_string(result.roll) +
-                 " -> " + result.label);
+        logEvent(std::string(tr("Roll table (d")) + std::to_string(result.diceSides) + tr("): rolled ") +
+                 std::to_string(result.roll) + " -> " + result.label);
         if (autoFollow)
             followLastRoll();
         return result;
@@ -155,7 +159,7 @@ namespace dnd::simulator
     {
         if (!m_lastRoll || m_lastRoll->next.empty() || !m_graph.contains(m_lastRoll->next))
             return false;
-        return moveToNode(m_lastRoll->next, "random table");
+        return moveToNode(m_lastRoll->next, tr("random table"));
     }
 
     // ------------------------------------------------------------------ награды и журнал
@@ -167,8 +171,8 @@ namespace dnd::simulator
             return {};
         entities::Character &hero = roster.at(rosterIndex).character;
         const entities::LootResult got = hero.receiveLoot(*node->loot);
-        logEvent("Loot given to " + hero.name + ": " + std::to_string(got.gold) + " gp, " +
-                 std::to_string(got.itemUnits) + " item(s).");
+        logEvent(std::string(tr("Loot given to ")) + hero.name + ": " + std::to_string(got.gold) + tr(" gp, ") +
+                 std::to_string(got.itemUnits) + tr(" item(s)."));
         return got;
     }
 
@@ -217,7 +221,7 @@ namespace dnd::simulator
             else if (!m_hasScenario)
             {
                 if (outError)
-                    *outError = "Cannot load scenario of the session: " + error;
+                    *outError = std::string(tr("Cannot load scenario of the session: ")) + error;
                 return false;
             }
         }

@@ -15,7 +15,7 @@ namespace dnd::gui
 
     void AddCharacterDialog::reset()
     {
-        m_name = "New Hero";
+        m_name = tr("New Hero");
         m_classIndex = 4;
         m_level = 1;
         m_scores.fill(AbilityScores::kDefaultScore);
@@ -23,17 +23,18 @@ namespace dnd::gui
 
     int AddCharacterDialog::draw(Roster &roster)
     {
+        const std::string popupTitle = core::i18n::trId("Add character##add_character_popup");
         if (m_openRequested)
         {
             reset();
-            ImGui::OpenPopup(kPopupId);
+            ImGui::OpenPopup(popupTitle.c_str());
             m_openRequested = false;
         }
 
         int addedIndex = -1;
         const ImVec2 center = ImGui::GetMainViewport()->GetCenter();
         ImGui::SetNextWindowPos(center, ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
-        if (ImGui::BeginPopupModal(kPopupId, nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+        if (ImGui::BeginPopupModal(popupTitle.c_str(), nullptr, ImGuiWindowFlags_AlwaysAutoResize))
         {
             inputText(tr("Name"), m_name);
 
@@ -66,7 +67,7 @@ namespace dnd::gui
             ImGui::Separator();
             if (ImGui::Button(tr("Add")))
             {
-                const std::string name = m_name.empty() ? "Unnamed" : m_name;
+                const std::string name = m_name.empty() ? std::string(tr("Unnamed")) : m_name;
                 const AbilityScores scores(m_scores[0], m_scores[1], m_scores[2],
                                            m_scores[3], m_scores[4], m_scores[5]);
                 // Здесь создаются только герои; сторона противников определяется сценарием/боем.

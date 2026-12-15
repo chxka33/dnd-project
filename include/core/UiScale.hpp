@@ -21,10 +21,6 @@ namespace dnd::core
     /// При изменении размера окна интерфейс пересчитывается в drawUi().
     float automaticUiScale(const sf::Vector2u &windowSize);
 
-    /// Для пиксельного шрифта округляет масштаб до кратного 0.5 (шрифт нарисован на сетке 8 px,
-    /// при дробном масштабе пиксели получаются неровными). Для остальных шрифтов ничего не меняет.
-    float snapFontScale(float scale);
-
     /// Применяет масштаб к ImGui. overrideScale <= 0 включает автоматический режим.
     /// Возвращает фактически применённый масштаб.
     float applyUiScale(const sf::Vector2u &windowSize, float overrideScale = 0.f);

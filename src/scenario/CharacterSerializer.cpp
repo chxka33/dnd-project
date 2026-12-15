@@ -1,5 +1,6 @@
 #include "scenario/CharacterSerializer.hpp"
 
+#include "core/Localization.hpp"
 #include "entities/ItemPresets.hpp"
 
 #include <fstream>
@@ -180,17 +181,17 @@ namespace dnd::scenario
             if (!j.is_object())
             {
                 if (outError)
-                    *outError = "Character JSON must be an object.";
+                    *outError = core::i18n::tr("Character JSON must be an object.");
                 return nullptr;
             }
 
-            const std::string name = j.value("name", "Unnamed");
+            const std::string name = j.value("name", std::string(core::i18n::tr("Unnamed")));
             const std::string clsStr = j.value("class", "fighter");
             auto optCls = characterClassFromString(clsStr);
             if (!optCls)
             {
                 if (outError)
-                    *outError = "Unknown character class: " + clsStr;
+                    *outError = std::string(core::i18n::tr("Unknown character class: ")) + clsStr;
                 return nullptr;
             }
 
@@ -268,7 +269,7 @@ namespace dnd::scenario
         catch (const std::exception &ex)
         {
             if (outError)
-                *outError = std::string("Character deserialize error: ") + ex.what();
+                *outError = std::string(core::i18n::tr("Character deserialize error: ")) + ex.what();
             return nullptr;
         }
     }
@@ -287,7 +288,7 @@ namespace dnd::scenario
                 if (ec)
                 {
                     if (outError)
-                        *outError = "Cannot create directories for " + filePath.string() + ": " + ec.message();
+                        *outError = std::string(core::i18n::tr("Cannot create directories for ")) + filePath.string() + ": " + ec.message();
                     return false;
                 }
             }
@@ -296,7 +297,7 @@ namespace dnd::scenario
             if (!out.is_open())
             {
                 if (outError)
-                    *outError = "Cannot open file for writing: " + filePath.string();
+                    *outError = std::string(core::i18n::tr("Cannot open file for writing: ")) + filePath.string();
                 return false;
             }
 
@@ -311,7 +312,7 @@ namespace dnd::scenario
         catch (const std::exception &ex)
         {
             if (outError)
-                *outError = std::string("Failed to save character: ") + ex.what();
+                *outError = std::string(core::i18n::tr("Failed to save character: ")) + ex.what();
             return false;
         }
     }
@@ -325,7 +326,7 @@ namespace dnd::scenario
             if (!in.is_open())
             {
                 if (outError)
-                    *outError = "File not found: " + filePath.string();
+                    *outError = std::string(core::i18n::tr("File not found: ")) + filePath.string();
                 return nullptr;
             }
 
@@ -341,7 +342,7 @@ namespace dnd::scenario
         catch (const std::exception &ex)
         {
             if (outError)
-                *outError = std::string("Failed to load character: ") + ex.what();
+                *outError = std::string(core::i18n::tr("Failed to load character: ")) + ex.what();
             return nullptr;
         }
     }
@@ -374,7 +375,7 @@ namespace dnd::scenario
             if (!j.is_object())
             {
                 if (outError)
-                    *outError = "Roster JSON must be an object.";
+                    *outError = core::i18n::tr("Roster JSON must be an object.");
                 return false;
             }
 
@@ -383,7 +384,7 @@ namespace dnd::scenario
             if (!j.contains("entries") || !j["entries"].is_array())
             {
                 if (outError)
-                    *outError = "Missing 'entries' array in roster JSON.";
+                    *outError = core::i18n::tr("Missing 'entries' array in roster JSON.");
                 return false;
             }
 
@@ -405,7 +406,7 @@ namespace dnd::scenario
         catch (const std::exception &ex)
         {
             if (outError)
-                *outError = std::string("Failed to parse roster: ") + ex.what();
+                *outError = std::string(core::i18n::tr("Failed to parse roster: ")) + ex.what();
             return false;
         }
     }
@@ -424,7 +425,7 @@ namespace dnd::scenario
                 if (ec)
                 {
                     if (outError)
-                        *outError = "Cannot create directories for " + filePath.string() + ": " + ec.message();
+                        *outError = std::string(core::i18n::tr("Cannot create directories for ")) + filePath.string() + ": " + ec.message();
                     return false;
                 }
             }
@@ -433,7 +434,7 @@ namespace dnd::scenario
             if (!out.is_open())
             {
                 if (outError)
-                    *outError = "Cannot open file for writing: " + filePath.string();
+                    *outError = std::string(core::i18n::tr("Cannot open file for writing: ")) + filePath.string();
                 return false;
             }
 
@@ -444,7 +445,7 @@ namespace dnd::scenario
         catch (const std::exception &ex)
         {
             if (outError)
-                *outError = std::string("Failed to save roster: ") + ex.what();
+                *outError = std::string(core::i18n::tr("Failed to save roster: ")) + ex.what();
             return false;
         }
     }
@@ -459,7 +460,7 @@ namespace dnd::scenario
             if (!in.is_open())
             {
                 if (outError)
-                    *outError = "File not found: " + filePath.string();
+                    *outError = std::string(core::i18n::tr("File not found: ")) + filePath.string();
                 return false;
             }
 
@@ -470,7 +471,7 @@ namespace dnd::scenario
         catch (const std::exception &ex)
         {
             if (outError)
-                *outError = std::string("Failed to load roster: ") + ex.what();
+                *outError = std::string(core::i18n::tr("Failed to load roster: ")) + ex.what();
             return false;
         }
     }

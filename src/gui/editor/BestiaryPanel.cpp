@@ -221,8 +221,8 @@ namespace dnd::gui::editor
         const entities::Item *armor = inv.equippedArmor();
         const entities::Item *shield = inv.equippedShield();
         ImGui::TextColored(kMuted, tr("Armor: %s   Shield: %s"),
-                           armor ? armor->name.c_str() : "none",
-                           shield ? shield->name.c_str() : "none");
+                           armor ? tr(armor->name.c_str()) : tr("none"),
+                           shield ? tr(shield->name.c_str()) : tr("none"));
 
         if (!inv.empty())
         {
@@ -434,7 +434,7 @@ namespace dnd::gui::editor
         if (ImGui::Button(tr("Add monster")))
         {
             EnemyTemplate enemy;
-            enemy.name = "New monster";
+            enemy.name = tr("New monster");
             enemy.id = makeEnemyId(graph, "monster");
             m_selected = enemy.id;
             graph.addEnemy(std::move(enemy));
@@ -485,8 +485,9 @@ namespace dnd::gui::editor
             ImGui::PushID(enemy.id.c_str());
             const std::string text = enemy.name + " - " +
                                      tr(entities::classInfo(enemy.characterClass).displayName) + " " +
-                                     std::to_string(enemy.level) + "   AC " +
-                                     std::to_string(enemy.armorClass) + "  HP " + std::to_string(enemy.maxHp);
+                                     std::to_string(enemy.level) + "   " + tr("AC") + " " +
+                                     std::to_string(enemy.armorClass) + "  " + tr("HP") + " " +
+                                     std::to_string(enemy.maxHp);
             if (ImGui::Selectable(text.c_str(), enemy.id == m_selected))
                 m_selected = enemy.id;
             ImGui::PopID();
@@ -598,10 +599,10 @@ namespace dnd::gui::editor
             const std::string sceneName = scene.title.empty() ? currentScene : scene.title;
             if (attached)
             {
-                if (ImGui::Button(("Detach from \"" + sceneName + "\"").c_str()))
+                if (ImGui::Button((std::string(tr("Detach from \"")) + sceneName + "\"").c_str()))
                     detachEnemy(graph, currentScene, enemyId);
             }
-            else if (ImGui::Button(("Attach to \"" + sceneName + "\"").c_str()))
+            else if (ImGui::Button((std::string(tr("Attach to \"")) + sceneName + "\"").c_str()))
             {
                 attachEnemy(graph, currentScene, enemyId);
             }
@@ -615,13 +616,14 @@ namespace dnd::gui::editor
         ImGui::Spacing();
         ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.55f, 0.15f, 0.15f, 1.f));
         ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.75f, 0.2f, 0.2f, 1.f));
+        const std::string removePopup = dnd::core::i18n::trId("Remove monster##confirm_remove");
         if (ImGui::Button(tr("Remove monster...")))
-            ImGui::OpenPopup("confirm_remove");
+            ImGui::OpenPopup(removePopup.c_str());
         ImGui::PopStyleColor(2);
 
         const ImVec2 center = ImGui::GetMainViewport()->GetCenter();
         ImGui::SetNextWindowPos(center, ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
-        if (ImGui::BeginPopupModal("confirm_remove", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+        if (ImGui::BeginPopupModal(removePopup.c_str(), nullptr, ImGuiWindowFlags_AlwaysAutoResize))
         {
             const std::size_t uses = enemyUsageCount(graph, enemyId);
             ImGui::Text(tr("Remove \"%s\" from the bestiary?"), enemy->name.c_str());

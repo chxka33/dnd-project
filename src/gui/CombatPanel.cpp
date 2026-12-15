@@ -191,7 +191,7 @@ namespace dnd::gui
         {
             const combat::CheckOutcome &o = *m_lastOutcome;
             ImGui::PushStyleColor(ImGuiCol_Text, o.success ? kGood : kBad);
-            ImGui::Text(tr("%s  (roll %d %+d = %d vs DC %d)"), o.verdict(), o.diceRoll, o.modifier, o.total, o.dc);
+            ImGui::Text(tr("%s  (roll %d %+d = %d vs DC %d)"), tr(o.verdict()), o.diceRoll, o.modifier, o.total, o.dc);
             ImGui::PopStyleColor();
             if (o.natural20)
                 ImGui::TextColored(kAccent, "%s", tr("NAT 20!"));

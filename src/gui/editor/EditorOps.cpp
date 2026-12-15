@@ -1,5 +1,7 @@
 #include "gui/editor/EditorOps.hpp"
 
+#include "core/Localization.hpp"
+
 #include <algorithm>
 #include <cctype>
 #include <queue>
@@ -50,7 +52,7 @@ namespace dnd::gui::editor
                     links.push_back({id, e.target, Link::Kind::Random, i, std::move(label)});
                 }
                 if (!random.fallbackTarget().empty())
-                    links.push_back({id, random.fallbackTarget(), Link::Kind::RandomFallback, 0, "else"});
+                    links.push_back({id, random.fallbackTarget(), Link::Kind::RandomFallback, 0, core::i18n::tr("else")});
                 break;
             }
             }
@@ -111,13 +113,13 @@ namespace dnd::gui::editor
             static_cast<StoryNode &>(node).setNext(to);
             return true;
         case NodeType::Choice:
-            static_cast<ChoiceNode &>(node).addChoice("New choice", to);
+            static_cast<ChoiceNode &>(node).addChoice(core::i18n::tr("New choice"), to);
             return true;
         case NodeType::Random:
         {
             auto &random = static_cast<RandomNode &>(node);
             const int roll = nextFreeRoll(random);
-            random.addEntry(roll, roll, "Outcome", to);
+            random.addEntry(roll, roll, core::i18n::tr("Outcome"), to);
             return true;
         }
         }
@@ -172,13 +174,13 @@ namespace dnd::gui::editor
         switch (type)
         {
         case NodeType::Story:
-            created = &graph.emplace<StoryNode>(graph.generateId("story"), "New scene");
+            created = &graph.emplace<StoryNode>(graph.generateId("story"), core::i18n::tr("New scene"));
             break;
         case NodeType::Choice:
-            created = &graph.emplace<ChoiceNode>(graph.generateId("choice"), "New fork");
+            created = &graph.emplace<ChoiceNode>(graph.generateId("choice"), core::i18n::tr("New fork"));
             break;
         case NodeType::Random:
-            created = &graph.emplace<RandomNode>(graph.generateId("random"), "Random encounter");
+            created = &graph.emplace<RandomNode>(graph.generateId("random"), core::i18n::tr("Random encounter"));
             break;
         }
         created->position = pos;
