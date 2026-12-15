@@ -22,10 +22,8 @@ namespace dnd::gui
     private:
         void reset();
 
-        static constexpr const char *kPopupId = "Add character";
-
         bool m_openRequested = false;
-        std::string m_name = "New Hero";
+        std::string m_name;
         int m_classIndex = 4; // Fighter
         int m_level = 1;
         std::array<int, entities::kAbilityCount> m_scores{10, 10, 10, 10, 10, 10};

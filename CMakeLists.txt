@@ -176,8 +176,9 @@ endif()
 add_custom_command(TARGET dnd_project POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E remove_directory "${DND_ASSETS_DEST}"
     COMMAND ${CMAKE_COMMAND} -E copy_directory
-            ${CMAKE_CURRENT_SOURCE_DIR}/assets
-            "${DND_ASSETS_DEST}")
+            "${CMAKE_CURRENT_SOURCE_DIR}/assets"
+            "${DND_ASSETS_DEST}"
+    VERBATIM)
 
 if(APPLE)
     find_program(DND_CODESIGN codesign)

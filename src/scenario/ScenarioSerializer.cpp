@@ -1,5 +1,6 @@
 #include "scenario/ScenarioSerializer.hpp"
 
+#include "core/Localization.hpp"
 #include "entities/ItemPresets.hpp"
 
 #include <algorithm>
@@ -422,14 +423,14 @@ namespace dnd::scenario
             if (!j.is_object())
             {
                 if (outError)
-                    *outError = "Root JSON element must be an object.";
+                    *outError = core::i18n::tr("Root JSON element must be an object.");
                 return nullptr;
             }
 
             if (!j.contains("formatVersion") || !j["formatVersion"].is_number_integer())
             {
                 if (outError)
-                    *outError = "Missing or invalid 'formatVersion' field.";
+                    *outError = core::i18n::tr("Missing or invalid 'formatVersion' field.");
                 return nullptr;
             }
 
@@ -437,8 +438,8 @@ namespace dnd::scenario
             if (version > kCurrentFormatVersion || version < 1)
             {
                 if (outError)
-                    *outError = "Unsupported formatVersion: " + std::to_string(version) +
-                                " (highest supported is " + std::to_string(kCurrentFormatVersion) + ").";
+                    *outError = std::string(core::i18n::tr("Unsupported formatVersion: ")) + std::to_string(version) +
+                                core::i18n::tr(" (highest supported is ") + std::to_string(kCurrentFormatVersion) + ").";
                 return nullptr;
             }
 
@@ -466,7 +467,7 @@ namespace dnd::scenario
             if (!j.contains("nodes") || !j["nodes"].is_array())
             {
                 if (outError)
-                    *outError = "Missing or invalid 'nodes' array.";
+                    *outError = core::i18n::tr("Missing or invalid 'nodes' array.");
                 return nullptr;
             }
 
@@ -475,14 +476,14 @@ namespace dnd::scenario
                 if (!nodeJ.is_object())
                 {
                     if (outError)
-                        *outError = "Each item in 'nodes' must be a JSON object.";
+                        *outError = core::i18n::tr("Each item in 'nodes' must be a JSON object.");
                     return nullptr;
                 }
 
                 if (!nodeJ.contains("id") || !nodeJ["id"].is_string() || nodeJ["id"].get<std::string>().empty())
                 {
                     if (outError)
-                        *outError = "Node must have a non-empty string 'id'.";
+                        *outError = core::i18n::tr("Node must have a non-empty string 'id'.");
                     return nullptr;
                 }
 
@@ -492,7 +493,7 @@ namespace dnd::scenario
                 if (!nodeJ.contains("type") || !nodeJ["type"].is_string())
                 {
                     if (outError)
-                        *outError = "Node '" + id + "' is missing string 'type'.";
+                        *outError = std::string(core::i18n::tr("Node '")) + id + core::i18n::tr("' is missing string 'type'.");
                     return nullptr;
                 }
 
@@ -500,7 +501,7 @@ namespace dnd::scenario
                 if (!optType)
                 {
                     if (outError)
-                        *outError = "Node '" + id + "' has unknown type: " + nodeJ["type"].get<std::string>();
+                        *outError = std::string(core::i18n::tr("Node '")) + id + core::i18n::tr("' has unknown type: ") + nodeJ["type"].get<std::string>();
                     return nullptr;
                 }
 
@@ -622,7 +623,7 @@ namespace dnd::scenario
                     else
                     {
                         if (outError)
-                            *outError = "Specified startNode '" + startId + "' not found in scenario.";
+                            *outError = std::string(core::i18n::tr("Specified startNode '")) + startId + core::i18n::tr("' not found in scenario.");
                         return nullptr;
                     }
                 }
@@ -633,7 +634,7 @@ namespace dnd::scenario
         catch (const std::exception &ex)
         {
             if (outError)
-                *outError = std::string("Deserialization exception: ") + ex.what();
+                *outError = std::string(core::i18n::tr("Deserialization exception: ")) + ex.what();
             return nullptr;
         }
     }
@@ -652,7 +653,7 @@ namespace dnd::scenario
                 if (ec)
                 {
                     if (outError)
-                        *outError = "Failed to create directories for '" + filePath.string() + "': " + ec.message();
+                        *outError = std::string(core::i18n::tr("Failed to create directories for '")) + filePath.string() + "': " + ec.message();
                     return false;
                 }
             }
@@ -661,7 +662,7 @@ namespace dnd::scenario
             if (!out.is_open())
             {
                 if (outError)
-                    *outError = "Failed to open file for writing: " + filePath.string();
+                    *outError = std::string(core::i18n::tr("Failed to open file for writing: ")) + filePath.string();
                 return false;
             }
 
@@ -670,7 +671,7 @@ namespace dnd::scenario
             if (!out)
             {
                 if (outError)
-                    *outError = "Stream write error while writing to " + filePath.string();
+                    *outError = std::string(core::i18n::tr("Stream write error while writing to ")) + filePath.string();
                 return false;
             }
             return true;
@@ -678,7 +679,7 @@ namespace dnd::scenario
         catch (const std::exception &ex)
         {
             if (outError)
-                *outError = std::string("File save exception: ") + ex.what();
+                *outError = std::string(core::i18n::tr("File save exception: ")) + ex.what();
             return false;
         }
     }
@@ -692,7 +693,7 @@ namespace dnd::scenario
             if (!in.is_open())
             {
                 if (outError)
-                    *outError = "File not found or cannot be opened: " + filePath.string();
+                    *outError = std::string(core::i18n::tr("File not found or cannot be opened: ")) + filePath.string();
                 return nullptr;
             }
 
@@ -701,7 +702,7 @@ namespace dnd::scenario
             if (!in && !in.eof())
             {
                 if (outError)
-                    *outError = "Stream error while reading " + filePath.string();
+                    *outError = std::string(core::i18n::tr("Stream error while reading ")) + filePath.string();
                 return nullptr;
             }
 
@@ -710,13 +711,13 @@ namespace dnd::scenario
         catch (const nlohmann::json::parse_error &pe)
         {
             if (outError)
-                *outError = std::string("JSON parse error in '") + filePath.string() + "': " + pe.what();
+                *outError = std::string(core::i18n::tr("JSON parse error in '")) + filePath.string() + "': " + pe.what();
             return nullptr;
         }
         catch (const std::exception &ex)
         {
             if (outError)
-                *outError = std::string("File load exception: ") + ex.what();
+                *outError = std::string(core::i18n::tr("File load exception: ")) + ex.what();
             return nullptr;
         }
     }

@@ -1,14 +1,23 @@
+#include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 
+#include "combat/CheckResolver.hpp"
 #include "core/AutosaveTimer.hpp"
+#include "core/Localization.hpp"
 #include "core/SettingsSerializer.hpp"
+#include "core/Theme.hpp"
+#include "core/UiScale.hpp"
 #include "gui/editor/EditorOps.hpp"
 #include "scenario/ChoiceNode.hpp"
 #include "scenario/RandomNode.hpp"
 #include "scenario/ScenarioGraph.hpp"
 #include "scenario/StoryNode.hpp"
+#include "simulator/SessionRunner.hpp"
 #include "utils/ExecutablePath.hpp"
 #include "utils/FileManager.hpp"
+#include "utils/Random.hpp"
+
+#include <imgui.h>
 
 #include <filesystem>
 #include <fstream>
@@ -381,4 +390,109 @@ TEST_CASE("AutosaveTimer и SettingsSerializer: настройка произв�
     REQUIRE(dnd::core::SettingsSerializer::load(loaded, settingsPath, &err));
     CHECK(loaded.autosaveEnabled);
     CHECK(loaded.autosaveIntervalMinutes == 7);
+}
+
+TEST_CASE("Theme и UiScale: Press Start 2P откалиброван и плавно следует ползунку масштаба", "[core][font][scale]")
+{
+    struct ImGuiGuard
+    {
+        ImGuiContext *ctx = ImGui::CreateContext();
+        ~ImGuiGuard()
+        {
+            if (ctx)
+                ImGui::DestroyContext(ctx);
+        }
+    } guard;
+
+    const std::filesystem::path assetsDir = dnd::utils::resourceDir() / "assets";
+    REQUIRE(dnd::core::theme::loadFonts(assetsDir.string(), dnd::core::AppConfig::UiFont::Alegreya));
+    REQUIRE(ImGui::GetIO().Fonts->Build());
+    CHECK_FALSE(dnd::core::theme::isPixelFontActive());
+    CHECK(dnd::core::theme::canvasFontScale() == Catch::Approx(1.f));
+
+    dnd::core::theme::setActiveFont(dnd::core::AppConfig::UiFont::PressStart2P);
+    CHECK(dnd::core::theme::isPixelFontActive());
+    CHECK(dnd::core::theme::canvasFontScale() == Catch::Approx(2.f / 3.f));
+
+    ImFont *pixelFont = ImGui::GetIO().FontDefault;
+    REQUIRE(pixelFont != nullptr);
+    // Родной размер 8 px, базовый масштаб 4/3 -> эффективный размер 10.67 px (8 px на 0.75x, 16 px на 1.5x).
+    CHECK(pixelFont->FontSize == Catch::Approx(8.f));
+    CHECK(pixelFont->FontSize * pixelFont->Scale == Catch::Approx(32.f / 3.f));
+
+    const sf::Vector2u hd(1920, 1080);
+    // Ползунок UI scale должен плавно менять FontGlobalScale без квантования и застревания на 1.0x.
+    for (float slider : {0.75f, 0.90f, 1.15f, 1.50f, 2.11f, 3.00f, 4.00f})
+    {
+        const float applied = dnd::core::applyUiScale(hd, slider);
+        CHECK(applied == Catch::Approx(slider));
+        CHECK(ImGui::GetIO().FontGlobalScale == Catch::Approx(slider));
+    }
+    // Эффективные пиксельные размеры на ключевых точках ползунка.
+    CHECK(dnd::core::applyUiScale(hd, dnd::core::kUiMinScale) * pixelFont->FontSize * pixelFont->Scale == Catch::Approx(8.f));
+    CHECK(dnd::core::applyUiScale(hd, 0.f) * pixelFont->FontSize * pixelFont->Scale == Catch::Approx(16.f));
+    CHECK(dnd::core::applyUiScale(sf::Vector2u(3840, 2160), 0.f) * pixelFont->FontSize * pixelFont->Scale == Catch::Approx(32.f));
+    // Значения вне допустимого диапазона ограничиваются [kUiMinScale, kUiMaxScale].
+    CHECK(dnd::core::applyUiScale(hd, 0.2f) == Catch::Approx(dnd::core::kUiMinScale));
+    CHECK(dnd::core::applyUiScale(hd, 10.f) == Catch::Approx(dnd::core::kUiMaxScale));
+}
+
+TEST_CASE("Localization: полная двуязычность валидации, случайных встреч, проверок и журнала сессии", "[core][i18n]")
+{
+    namespace i18n = dnd::core::i18n;
+    using Lang = dnd::core::AppConfig::Language;
+
+    struct LangGuard
+    {
+        Lang prev = i18n::language();
+        ~LangGuard() { i18n::setLanguage(prev); }
+    } guard;
+
+    ScenarioGraph emptyGraph;
+    RandomNode emptyRandom("r");
+
+    dnd::entities::Character hero("Thorin", dnd::entities::CharacterClass::Fighter, 3,
+                                  dnd::entities::AbilityScores(16, 14, 14, 10, 12, 8));
+    CheckDefinition save;
+    save.type = CheckType::SavingThrow;
+    save.ability = Ability::Dexterity;
+    save.dc = 15;
+    const dnd::combat::CheckOutcome outcome = dnd::combat::resolveCheck(hero, save, 14, std::nullopt, 1);
+
+    // --- English ---
+    i18n::setLanguage(Lang::English);
+    const auto enIssues = emptyGraph.validate();
+    REQUIRE(enIssues.size() == 1);
+    CHECK(enIssues[0].message == "The scenario is empty: there are no scenes.");
+    dnd::utils::Random rngEn(42);
+    CHECK(emptyRandom.roll(rngEn).label == "Random encounter");
+    CHECK(dnd::combat::formatCheckOutcome(outcome) ==
+          "Thorin - DEX Saving Throw: roll 14 +3 = 17 vs DC 15 -> SUCCESS");
+    CHECK(std::string(i18n::tr("Custom")) == "Custom");
+    CHECK(std::string(i18n::tr("Custom conditions")) == "Custom conditions");
+
+    // --- Russian ---
+    i18n::setLanguage(Lang::Russian);
+    const auto ruIssues = emptyGraph.validate();
+    REQUIRE(ruIssues.size() == 1);
+    CHECK(ruIssues[0].message == "Сценарий пуст: нет ни одной сцены.");
+    dnd::utils::Random rngRu(42);
+    CHECK(emptyRandom.roll(rngRu).label == "Случайная встреча");
+    CHECK(dnd::combat::formatCheckOutcome(outcome) ==
+          "Thorin - ЛОВ Спасбросок: бросок 14 +3 = 17 против КС 15 -> УСПЕХ");
+    CHECK(std::string(i18n::tr("Custom")) == "Своё");
+    CHECK(std::string(i18n::tr("Custom conditions")) == "Свои состояния");
+    CHECK(std::string(i18n::tr("-HP")) == "-ОЗ");
+    CHECK(std::string(i18n::tr("+HP")) == "+ОЗ");
+    CHECK(std::string(i18n::tr("Scenario")) == "Сценарий");
+    CHECK(i18n::trId("Remove monster##confirm_remove") == "Удалить монстра##confirm_remove");
+
+    ScenarioGraph g;
+    g.title = "Test";
+    g.emplace<StoryNode>("s1", "Intro");
+    g.setStart("s1");
+    dnd::simulator::SessionRunner runner;
+    runner.setScenario(std::move(g));
+    REQUIRE_FALSE(runner.eventLog().empty());
+    CHECK(runner.eventLog().back() == "Вход в сцену: Intro");
 }

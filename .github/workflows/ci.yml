@@ -28,7 +28,6 @@ jobs:
             --std=c++17 \
             --error-exitcode=1 \
             --suppress=normalCheckLevelMaxBranches \
-            --suppress=returnReference:src/scenario/ScenarioGraph.cpp:112 \
             -I include \
             src/ tests/
 

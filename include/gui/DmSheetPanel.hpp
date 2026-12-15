@@ -1,5 +1,6 @@
 #pragma once
 
+#include "core/ResourceManager.hpp"
 #include "entities/Roster.hpp"
 #include "scenario/Node.hpp"
 
@@ -15,7 +16,7 @@ namespace dnd::gui
     {
     public:
         /// Возвращает индекс персонажа, чей лист хотят открыть (кнопка "Sheet"), или -1.
-        int draw(entities::Roster &roster);
+        int draw(entities::Roster &roster, core::ResourceManager &resources);
 
         /// Награда текущего узла сценария. Пока указатель не nullptr, у каждого героя появляется
         /// кнопка "Loot": золото уходит в кошелёк, предметы — в инвентарь. Указатель не копируется
@@ -27,7 +28,7 @@ namespace dnd::gui
         int takeLootRecipient();
 
     private:
-        void drawSide(entities::Roster &roster, entities::Side side, int &openSheet);
+        void drawSide(entities::Roster &roster, entities::Side side, int &openSheet, core::ResourceManager &resources);
         void drawLootBanner();
 
         int m_amount = 5;

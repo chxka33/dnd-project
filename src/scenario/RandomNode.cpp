@@ -1,5 +1,7 @@
 #include "scenario/RandomNode.hpp"
 
+#include "core/Localization.hpp"
+
 #include <algorithm>
 #include <unordered_set>
 #include <utility>
@@ -58,7 +60,7 @@ namespace dnd::scenario
 
             // Если не попало ни в один диапазон
             result.triggered = false;
-            result.label = "Без происшествий";
+            result.label = core::i18n::tr("No encounter");
             result.next = m_legacyFallback;
             return result;
         }
@@ -68,7 +70,7 @@ namespace dnd::scenario
         result.chancePercent = m_legacyChance;
         result.roll = rng.range(1, 100);
         result.triggered = (result.roll <= m_legacyChance);
-        result.label = result.triggered ? "Случайная встреча" : "Обычный путь";
+        result.label = result.triggered ? core::i18n::tr("Random encounter") : core::i18n::tr("Uneventful path");
         result.next = result.triggered ? m_legacyEncounter : m_legacyFallback;
         return result;
     }

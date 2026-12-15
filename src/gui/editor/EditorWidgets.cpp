@@ -1,6 +1,9 @@
 #include "gui/editor/EditorWidgets.hpp"
 
 #include <algorithm>
+#include "core/Localization.hpp"
+
+using dnd::core::i18n::tr;
 
 namespace dnd::gui::editor
 {
@@ -52,17 +55,17 @@ namespace dnd::gui::editor
         {
             const Node *node = graph.find(id);
             if (!node)
-                return "(missing) " + id;
+                return std::string(tr("(missing) ")) + id;
             return node->title.empty() ? id : node->title + "  [" + id + "]";
         };
 
-        const std::string preview = target.empty() ? std::string("(none)") : describe(target);
+        const std::string preview = target.empty() ? std::string(tr("(none)")) : describe(target);
 
         bool changed = false;
         ImGui::SetNextItemWidth(-FLT_MIN);
         if (ImGui::BeginCombo(label, preview.c_str()))
         {
-            if (ImGui::Selectable("(none)", target.empty()))
+            if (ImGui::Selectable(tr("(none)"), target.empty()))
             {
                 target.clear();
                 changed = true;
@@ -89,11 +92,11 @@ namespace dnd::gui::editor
         switch (type)
         {
         case NodeType::Story:
-            return "Story scene";
+            return tr("Story scene");
         case NodeType::Choice:
-            return "Fork (choice)";
+            return tr("Fork (choice)");
         case NodeType::Random:
-            return "Random table";
+            return tr("Random table");
         }
         return "";
     }

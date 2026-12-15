@@ -39,6 +39,8 @@ namespace dnd::core
         void processEvents();
         void registerStates();
         void recreateWindow();
+        void setupImGuiAppearance(); ///< шрифт (кириллица) + тема оформления; вызывать после каждого Init
+        void applyWindowIcon();      ///< иконка окна/панели задач
 
         AppConfig m_config;
         sf::Cursor m_defaultCursor;

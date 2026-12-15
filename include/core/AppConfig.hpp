@@ -36,6 +36,22 @@ namespace dnd::core
             Borderless
         };
         ScreenMode screenMode = ScreenMode::Borderless;
+
+        /// Язык интерфейса. Переключается в Options и сохраняется в settings.json.
+        enum class Language
+        {
+            English,
+            Russian
+        };
+        Language language = Language::English;
+
+        /// Шрифт интерфейса. Выбирается в Options и сохраняется в settings.json.
+        enum class UiFont
+        {
+            Alegreya,
+            PressStart2P
+        };
+        UiFont uiFont = UiFont::Alegreya;
     };
 
 } // namespace dnd::core

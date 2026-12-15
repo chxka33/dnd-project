@@ -1,6 +1,7 @@
 #include "utils/FileManager.hpp"
 
 #include "UtilsInternal.hpp"
+#include "core/Localization.hpp"
 #include "utils/FileDialog.hpp"
 
 #include <cerrno>
@@ -68,7 +69,7 @@ namespace dnd::utils
             const INT_PTR code = reinterpret_cast<INT_PTR>(res);
             if (code <= 32)
             {
-                setError(outError, "ShellExecuteW failed (code " + std::to_string(code) + ").");
+                setError(outError, std::string(core::i18n::tr("ShellExecuteW failed (code ")) + std::to_string(code) + ").");
                 return false;
             }
             return true;
@@ -88,7 +89,7 @@ namespace dnd::utils
             const int spawnErr = ::posix_spawn(&pid, bin.c_str(), nullptr, nullptr, argv.data(), *_NSGetEnviron());
             if (spawnErr != 0)
             {
-                setError(outError, "Failed to launch Finder (posix_spawn error " + std::to_string(spawnErr) + ").");
+                setError(outError, std::string(core::i18n::tr("Failed to launch Finder (posix_spawn error ")) + std::to_string(spawnErr) + ").");
                 return false;
             }
 
@@ -97,13 +98,13 @@ namespace dnd::utils
             {
                 if (errno != EINTR)
                 {
-                    setError(outError, "Failed while waiting for Finder launcher.");
+                    setError(outError, core::i18n::tr("Failed while waiting for Finder launcher."));
                     return false;
                 }
             }
             if (!WIFEXITED(status) || WEXITSTATUS(status) != 0)
             {
-                setError(outError, "Finder could not open: " + pathArg);
+                setError(outError, std::string(core::i18n::tr("Finder could not open: ")) + pathArg);
                 return false;
             }
             return true;
@@ -111,7 +112,7 @@ namespace dnd::utils
             std::string launcher = detail::findExecutableInPath("xdg-open");
             if (launcher.empty())
             {
-                setError(outError, "File manager launcher 'xdg-open' was not found in PATH.");
+                setError(outError, core::i18n::tr("File manager launcher 'xdg-open' was not found in PATH."));
                 return false;
             }
 
@@ -124,7 +125,7 @@ namespace dnd::utils
             const pid_t pid = ::fork();
             if (pid < 0)
             {
-                setError(outError, "Failed to fork file manager launcher.");
+                setError(outError, core::i18n::tr("Failed to fork file manager launcher."));
                 return false;
             }
             if (pid == 0)
@@ -154,19 +155,19 @@ namespace dnd::utils
             {
                 if (errno != EINTR)
                 {
-                    setError(outError, "Failed while waiting for file manager launcher.");
+                    setError(outError, core::i18n::tr("Failed while waiting for file manager launcher."));
                     return false;
                 }
             }
             if (!WIFEXITED(status) || WEXITSTATUS(status) != 0)
             {
-                setError(outError, "Failed to start xdg-open.");
+                setError(outError, core::i18n::tr("Failed to start xdg-open."));
                 return false;
             }
             return true;
 #else
             (void)launch;
-            setError(outError, "Opening file manager is not supported on this OS.");
+            setError(outError, core::i18n::tr("Opening file manager is not supported on this OS."));
             return false;
 #endif
         }
@@ -175,22 +176,22 @@ namespace dnd::utils
     const char *fileManagerName()
     {
 #if defined(__APPLE__)
-        return "Finder";
+        return core::i18n::tr("Finder");
 #elif defined(_WIN32)
-        return "Explorer";
+        return core::i18n::tr("Explorer");
 #else
-        return "File Manager";
+        return core::i18n::tr("File Manager");
 #endif
     }
 
     const char *openInFileManagerLabel()
     {
 #if defined(__APPLE__)
-        return "Open in Finder";
+        return core::i18n::tr("Open in Finder");
 #elif defined(_WIN32)
-        return "Open in Explorer";
+        return core::i18n::tr("Open in Explorer");
 #else
-        return "Open in File Manager";
+        return core::i18n::tr("Open in File Manager");
 #endif
     }
 
@@ -200,7 +201,7 @@ namespace dnd::utils
     {
         if (target.empty())
         {
-            setError(outError, "Path is empty.");
+            setError(outError, core::i18n::tr("Path is empty."));
             return std::nullopt;
         }
 
@@ -218,11 +219,12 @@ namespace dnd::utils
             fs::create_directories(resolved, ec);
             if (!ec && fs::is_directory(resolved, ec))
                 return FileManagerLaunch{FileManagerAction::OpenDirectory, resolved};
-            setError(outError, "Cannot create directory: " + (ec ? ec.message() : detail::toUtf8(resolved)));
+            setError(outError, std::string(core::i18n::tr("Cannot create directory: ")) +
+                                   (ec ? ec.message() : detail::toUtf8(resolved)));
             return std::nullopt;
         }
 
-        setError(outError, "Path does not exist: " + detail::toUtf8(resolved));
+        setError(outError, std::string(core::i18n::tr("Path does not exist: ")) + detail::toUtf8(resolved));
         return std::nullopt;
     }
 

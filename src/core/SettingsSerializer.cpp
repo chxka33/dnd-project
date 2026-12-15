@@ -1,5 +1,6 @@
 #include "core/SettingsSerializer.hpp"
 
+#include "core/Localization.hpp"
 #include "utils/ExecutablePath.hpp"
 
 #include <nlohmann/json.hpp>
@@ -38,6 +39,52 @@ namespace dnd::core
                 mode = AppConfig::ScreenMode::Fullscreen;
             else if (value == "borderless")
                 mode = AppConfig::ScreenMode::Borderless;
+            else
+                return false;
+            return true;
+        }
+
+        const char *languageToString(AppConfig::Language language)
+        {
+            switch (language)
+            {
+            case AppConfig::Language::English:
+                return "en";
+            case AppConfig::Language::Russian:
+                return "ru";
+            }
+            return "en";
+        }
+
+        bool languageFromString(const std::string &value, AppConfig::Language &language)
+        {
+            if (value == "en")
+                language = AppConfig::Language::English;
+            else if (value == "ru")
+                language = AppConfig::Language::Russian;
+            else
+                return false;
+            return true;
+        }
+
+        const char *uiFontToString(AppConfig::UiFont font)
+        {
+            switch (font)
+            {
+            case AppConfig::UiFont::Alegreya:
+                return "alegreya";
+            case AppConfig::UiFont::PressStart2P:
+                return "press_start_2p";
+            }
+            return "alegreya";
+        }
+
+        bool uiFontFromString(const std::string &value, AppConfig::UiFont &font)
+        {
+            if (value == "alegreya")
+                font = AppConfig::UiFont::Alegreya;
+            else if (value == "press_start_2p")
+                font = AppConfig::UiFont::PressStart2P;
             else
                 return false;
             return true;
@@ -94,7 +141,7 @@ namespace dnd::core
         {
             std::error_code ec;
             if (std::filesystem::exists(filePath, ec))
-                setError(outError, "Cannot open settings file: " + filePath.string());
+                setError(outError, std::string(i18n::tr("Cannot open settings file: ")) + filePath.string());
             else if (outError)
                 outError->clear();
             return false;
@@ -103,7 +150,7 @@ namespace dnd::core
         nlohmann::json j = nlohmann::json::parse(file, nullptr, false);
         if (j.is_discarded() || !j.is_object())
         {
-            setError(outError, "Settings file is not valid JSON: " + filePath.string());
+            setError(outError, std::string(i18n::tr("Settings file is not valid JSON: ")) + filePath.string());
             return false;
         }
 
@@ -132,6 +179,18 @@ namespace dnd::core
                 const nlohmann::json &interface = j["interface"];
                 if (interface.contains("uiScale") && interface["uiScale"].is_number())
                     config.uiScale = std::clamp(interface["uiScale"].get<float>(), 0.f, 4.f);
+                if (interface.contains("language") && interface["language"].is_string())
+                {
+                    AppConfig::Language language = config.language;
+                    if (languageFromString(interface["language"].get<std::string>(), language))
+                        config.language = language;
+                }
+                if (interface.contains("font") && interface["font"].is_string())
+                {
+                    AppConfig::UiFont font = config.uiFont;
+                    if (uiFontFromString(interface["font"].get<std::string>(), font))
+                        config.uiFont = font;
+                }
             }
 
             if (j.contains("paths") && j["paths"].is_object())
@@ -163,7 +222,7 @@ namespace dnd::core
         }
         catch (const std::exception &e)
         {
-            setError(outError, std::string("Failed to read settings: ") + e.what());
+            setError(outError, std::string(i18n::tr("Failed to read settings: ")) + e.what());
             return false;
         }
 
@@ -182,7 +241,9 @@ namespace dnd::core
             {"fps", config.fps},
             {"mode", screenModeToString(config.screenMode)}};
         j["interface"] = {
-            {"uiScale", config.uiScale}};
+            {"uiScale", config.uiScale},
+            {"language", languageToString(config.language)},
+            {"font", uiFontToString(config.uiFont)}};
         j["paths"] = {
             {"campaigns", config.campaignDir},
             {"saves", config.saveDir}};
@@ -195,21 +256,21 @@ namespace dnd::core
             std::filesystem::create_directories(filePath.parent_path(), ec);
         if (ec)
         {
-            setError(outError, "Cannot create settings directory: " + ec.message());
+            setError(outError, std::string(i18n::tr("Cannot create settings directory: ")) + ec.message());
             return false;
         }
 
         std::ofstream file(filePath);
         if (!file.is_open())
         {
-            setError(outError, "Cannot write settings file: " + filePath.string());
+            setError(outError, std::string(i18n::tr("Cannot write settings file: ")) + filePath.string());
             return false;
         }
 
         file << j.dump(4) << '\n';
         if (!file.good())
         {
-            setError(outError, "Failed to write settings file: " + filePath.string());
+            setError(outError, std::string(i18n::tr("Failed to write settings file: ")) + filePath.string());
             return false;
         }
         return true;

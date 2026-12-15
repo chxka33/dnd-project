@@ -7,6 +7,7 @@ namespace dnd::core
 
     /// Базовая высота окна, под которую рассчитан интерфейс.
     inline constexpr float kUiReferenceHeight = 1080.f;
+    inline constexpr float kUiReferenceWidth = 1920.f;
 
     /// Масштаб интерфейса при kUiReferenceHeight (обычный экран 1920x1080).
     inline constexpr float kUiReferenceScale = 1.5f;

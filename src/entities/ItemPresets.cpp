@@ -1,5 +1,6 @@
 #include "entities/ItemPresets.hpp"
 
+#include "core/Localization.hpp"
 #include "entities/Inventory.hpp"
 #include "entities/Roster.hpp"
 
@@ -122,28 +123,28 @@ namespace dnd::entities
             if (!item.weapon)
                 return "";
             std::snprintf(buf, sizeof(buf), "%s %s%s%s", item.weapon->damage.c_str(),
-                          item.weapon->damageType.c_str(),
-                          item.weapon->finesse ? ", finesse" : "",
-                          item.weapon->ranged ? ", ranged" : "");
+                          core::i18n::tr(item.weapon->damageType.c_str()),
+                          item.weapon->finesse ? core::i18n::tr(", finesse") : "",
+                          item.weapon->ranged ? core::i18n::tr(", ranged") : "");
             return buf;
         case ItemType::Armor:
             if (!item.armor)
-                return "(no armor stats)";
+                return core::i18n::tr("(no armor stats)");
             {
-                std::string text = "AC " + std::to_string(item.armor->baseAc) + " (" +
-                                   toString(item.armor->category) + ")";
+                std::string text = std::string(core::i18n::tr("AC ")) + std::to_string(item.armor->baseAc) + " (" +
+                                   core::i18n::tr(toString(item.armor->category)) + ")";
                 if (item.armor->strengthRequirement > 0)
-                    text += ", needs STR " + std::to_string(item.armor->strengthRequirement);
+                    text += std::string(core::i18n::tr(", needs STR ")) + std::to_string(item.armor->strengthRequirement);
                 if (item.armor->stealthDisadvantage)
-                    text += ", stealth disadv.";
+                    text += core::i18n::tr(", stealth disadv.");
                 return text;
             }
         case ItemType::Shield:
-            std::snprintf(buf, sizeof(buf), "+%d AC", item.shieldBonus);
+            std::snprintf(buf, sizeof(buf), core::i18n::tr("+%d AC"), item.shieldBonus);
             return buf;
         case ItemType::Consumable:
         case ItemType::Misc:
-            return item.description;
+            return core::i18n::tr(item.description.c_str());
         }
         return "";
     }

@@ -1,5 +1,6 @@
 #include "scenario/ScenarioGraph.hpp"
 
+#include "core/Localization.hpp"
 #include "entities/ItemPresets.hpp"
 
 #include <algorithm>
@@ -104,12 +105,12 @@ namespace dnd::scenario
         if (m_nodes.count(id) != 0)
             throw std::invalid_argument("ScenarioGraph: duplicate node id '" + id + "'");
 
-        Node &ref = *node;
-        m_nodes.emplace(id, std::move(node));
+        const auto [it, inserted] = m_nodes.emplace(id, std::move(node));
+        (void)inserted;
         m_order.push_back(id);
         if (m_start.empty())
             m_start = id;
-        return ref;
+        return *it->second;
     }
 
     bool ScenarioGraph::remove(const NodeId &id)
@@ -196,6 +197,7 @@ namespace dnd::scenario
     std::vector<ValidationIssue> ScenarioGraph::validate() const
     {
         using Severity = ValidationIssue::Severity;
+        using core::i18n::tr;
         std::vector<ValidationIssue> issues;
         auto report = [&](Severity s, const NodeId &node, std::string msg)
         {
@@ -203,9 +205,9 @@ namespace dnd::scenario
         };
 
         if (m_nodes.empty())
-            report(Severity::Error, {}, "Сценарий пуст: нет ни одного узла.");
+            report(Severity::Error, {}, tr("The scenario is empty: there are no scenes."));
         else if (!contains(m_start))
-            report(Severity::Error, {}, "Не задан стартовый узел.");
+            report(Severity::Error, {}, tr("No start scene is set."));
 
         for (const NodeId &id : m_order)
         {
@@ -214,34 +216,35 @@ namespace dnd::scenario
             // Битые ссылки.
             for (const NodeId &t : node.targets())
                 if (!contains(t))
-                    report(Severity::Error, id, "Связь ведёт в несуществующий узел '" + t + "'.");
+                    report(Severity::Error, id,
+                           std::string(tr("Link points to a missing scene '")) + t + "'.");
 
             // Проверка навыка.
             if (node.skillCheck && (node.skillCheck->dc < 1 || node.skillCheck->dc > 30))
-                report(Severity::Warning, id, "DC проверки навыка вне диапазона 1..30.");
+                report(Severity::Warning, id, tr("Skill check DC is out of range 1..30."));
 
             // Правила конкретных типов.
             if (const auto *choice = dynamic_cast<const ChoiceNode *>(&node))
             {
                 if (choice->choices().empty())
-                    report(Severity::Error, id, "В развилке нет ни одного варианта выбора.");
+                    report(Severity::Error, id, tr("A fork has no choice options."));
                 for (std::size_t i = 0; i < choice->choices().size(); ++i)
                 {
                     const Choice &c = choice->choices()[i];
                     if (c.target.empty())
                         report(Severity::Error, id,
-                               "Вариант #" + std::to_string(i + 1) + " никуда не ведёт.");
+                               std::string(tr("Option #")) + std::to_string(i + 1) + tr(" leads nowhere."));
                     if (c.label.empty())
                         report(Severity::Warning, id,
-                               "У варианта #" + std::to_string(i + 1) + " пустой текст.");
+                               std::string(tr("Option #")) + std::to_string(i + 1) + tr(" has empty text."));
                 }
             }
             else if (const auto *random = dynamic_cast<const RandomNode *>(&node))
             {
                 if (random->encounterTarget().empty())
-                    report(Severity::Error, id, "Не задан узел для сработавшего события.");
+                    report(Severity::Error, id, tr("No target scene is set for the triggered event."));
                 if (random->fallbackTarget().empty())
-                    report(Severity::Error, id, "Не задан узел для случая «ничего не произошло».");
+                    report(Severity::Error, id, tr("No fallback scene is set when no row matches."));
             }
         }
 
@@ -252,7 +255,7 @@ namespace dnd::scenario
             const std::unordered_set<NodeId> reached(reach.begin(), reach.end());
             for (const NodeId &id : m_order)
                 if (reached.count(id) == 0)
-                    report(Severity::Warning, id, "Узел недостижим от стартового.");
+                    report(Severity::Warning, id, tr("Scene is unreachable from the start scene."));
         }
 
         return issues;

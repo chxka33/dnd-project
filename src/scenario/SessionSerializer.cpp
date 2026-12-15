@@ -1,4 +1,5 @@
 #include "scenario/SessionSerializer.hpp"
+#include "core/Localization.hpp"
 #include "scenario/CharacterSerializer.hpp"
 
 #include <fstream>
@@ -29,14 +30,14 @@ namespace dnd::scenario
             if (!j.is_object())
             {
                 if (outError)
-                    *outError = "Session JSON must be an object.";
+                    *outError = core::i18n::tr("Session JSON must be an object.");
                 return false;
             }
 
             if (!j.contains("formatVersion") || !j["formatVersion"].is_number_integer())
             {
                 if (outError)
-                    *outError = "Missing or invalid formatVersion in session file.";
+                    *outError = core::i18n::tr("Missing or invalid formatVersion in session file.");
                 return false;
             }
 
@@ -44,7 +45,7 @@ namespace dnd::scenario
             if (version > kCurrentFormatVersion || version < 1)
             {
                 if (outError)
-                    *outError = "Unsupported session formatVersion: " + std::to_string(version);
+                    *outError = std::string(core::i18n::tr("Unsupported session formatVersion: ")) + std::to_string(version);
                 return false;
             }
 
@@ -74,7 +75,7 @@ namespace dnd::scenario
         catch (const std::exception &ex)
         {
             if (outError)
-                *outError = std::string("Session parse error: ") + ex.what();
+                *outError = std::string(core::i18n::tr("Session parse error: ")) + ex.what();
             return false;
         }
     }
@@ -93,7 +94,7 @@ namespace dnd::scenario
                 if (ec)
                 {
                     if (outError)
-                        *outError = "Failed to create directory for " + filePath.string() + ": " + ec.message();
+                        *outError = std::string(core::i18n::tr("Failed to create directory for ")) + filePath.string() + ": " + ec.message();
                     return false;
                 }
             }
@@ -102,7 +103,7 @@ namespace dnd::scenario
             if (!out.is_open())
             {
                 if (outError)
-                    *outError = "Cannot open file for writing: " + filePath.string();
+                    *outError = std::string(core::i18n::tr("Cannot open file for writing: ")) + filePath.string();
                 return false;
             }
 
@@ -113,7 +114,7 @@ namespace dnd::scenario
         catch (const std::exception &ex)
         {
             if (outError)
-                *outError = std::string("Failed to save session: ") + ex.what();
+                *outError = std::string(core::i18n::tr("Failed to save session: ")) + ex.what();
             return false;
         }
     }
@@ -128,7 +129,7 @@ namespace dnd::scenario
             if (!in.is_open())
             {
                 if (outError)
-                    *outError = "Session file not found: " + filePath.string();
+                    *outError = std::string(core::i18n::tr("Session file not found: ")) + filePath.string();
                 return false;
             }
 
@@ -139,13 +140,13 @@ namespace dnd::scenario
         catch (const nlohmann::json::parse_error &pe)
         {
             if (outError)
-                *outError = std::string("JSON parse error in '") + filePath.string() + "': " + pe.what();
+                *outError = std::string(core::i18n::tr("JSON parse error in '")) + filePath.string() + "': " + pe.what();
             return false;
         }
         catch (const std::exception &ex)
         {
             if (outError)
-                *outError = std::string("Failed to load session: ") + ex.what();
+                *outError = std::string(core::i18n::tr("Failed to load session: ")) + ex.what();
             return false;
         }
     }

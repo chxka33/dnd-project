@@ -1,5 +1,6 @@
 #include "combat/CheckResolver.hpp"
 
+#include "core/Localization.hpp"
 #include "entities/AbilityScores.hpp"
 
 #include <algorithm>
@@ -81,15 +82,16 @@ namespace dnd::combat
 
     std::string formatCheckOutcome(const CheckOutcome &o)
     {
-        std::string what = entities::shortName(o.ability);
+        using core::i18n::tr;
+        std::string what = tr(entities::shortName(o.ability));
         if (o.type == scenario::CheckType::SkillCheck && !o.skill.empty())
             what += " (" + o.skill + ")";
-        what += o.type == scenario::CheckType::SavingThrow ? " Saving Throw" : " Check";
+        what += o.type == scenario::CheckType::SavingThrow ? tr(" Saving Throw") : tr(" Check");
 
         char buf[256];
-        std::snprintf(buf, sizeof(buf), "%s - %s: roll %d %+d = %d vs DC %d -> %s%s%s", o.characterName.c_str(),
-                      what.c_str(), o.diceRoll, o.modifier, o.total, o.dc, o.verdict(),
-                      o.natural20 ? " (NAT 20)" : "", o.natural1 ? " (NAT 1)" : "");
+        std::snprintf(buf, sizeof(buf), tr("%s - %s: roll %d %+d = %d vs DC %d -> %s%s%s"), o.characterName.c_str(),
+                      what.c_str(), o.diceRoll, o.modifier, o.total, o.dc, tr(o.verdict()),
+                      o.natural20 ? tr(" (NAT 20)") : "", o.natural1 ? tr(" (NAT 1)") : "");
         return buf;
     }
 

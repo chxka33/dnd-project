@@ -26,6 +26,7 @@ namespace dnd::core
         void applyScale();
         void drawDisplaySection();
         void drawInterfaceSection();
+        void drawLanguageSection();
         void drawAutosaveSection();
 
         void saveSettings();
@@ -33,14 +34,16 @@ namespace dnd::core
         void closeOptions();
         void setStatus(std::string text, bool error);
 
-        float m_previousScale = 1.f;
-
         int m_screenMode = 2; ///< индекс AppConfig::ScreenMode
         int m_width = 1920;
         int m_height = 1080;
 
         bool m_autoUiScale = true;
         float m_uiScale = 1.5f;
+        bool m_scaleSliderDragging = false;
+        float m_scaleSliderWidth = 0.f;
+
+        bool m_russian = false; ///< переключатель языка интерфейса (false = English, true = Russian)
 
         bool m_autosaveEnabled = false;
         int m_autosaveIntervalMinutes = 5;
