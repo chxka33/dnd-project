@@ -120,7 +120,7 @@ namespace dnd::core
 
         // --- Панель инструментов ---
         auto &res = context().resources;
-        if (gui::texturedButton(res, "characters_back", i18n::tr("< Back"), ImVec2(140.f, 0.f), icons::kArrowLeft))
+        if (gui::texturedButton(res, "characters_back", i18n::tr("Back"), ImVec2(140.f, 0.f), icons::kArrowLeft))
             context().states.requestPop();
         gui::sameLineIfFits(gui::texturedButtonWidth(i18n::tr("Add character"), ImVec2(220.f, 0.f), true));
         if (gui::texturedButton(res, "characters_add", i18n::tr("Add character"), ImVec2(220.f, 0.f), icons::kPlus))

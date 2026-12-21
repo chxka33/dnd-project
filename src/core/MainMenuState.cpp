@@ -16,7 +16,7 @@ namespace dnd::core
 
     namespace
     {
-        constexpr const char *kAppVersion = "beta 1";
+        constexpr const char *kAppVersion = "beta 1.1";
         constexpr float kTitleScale = 2.2f; // во сколько раз название крупнее обычного текста
     } // namespace
 
@@ -110,7 +110,7 @@ namespace dnd::core
         ImGui::SetNextWindowSize(ImVec2(window.getSize().x / 1.5, window.getSize().y / 1.5), ImGuiCond_FirstUseEver);
         ImGui::Begin(m_title);
         ImGui::TextUnformatted(i18n::tr("Not implemented yet."));
-        if (ImGui::Button(i18n::tr("Back")))
+        if (gui::texturedButton(context().resources, "placeholder_back", i18n::tr("Back"), ImVec2(0.f, 0.f), icons::kArrowLeft))
             context().states.requestPop();
         ImGui::End();
     }

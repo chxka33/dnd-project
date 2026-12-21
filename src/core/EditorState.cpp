@@ -1,6 +1,7 @@
 #include "core/EditorState.hpp"
 
 #include "core/Application.hpp"
+#include "core/Icons.hpp"
 #include "core/UiScale.hpp"
 #include "entities/ItemPresets.hpp"
 #include "gui/Widgets.hpp"
@@ -263,7 +264,7 @@ namespace dnd::core
     void EditorState::drawToolbar()
     {
         // --- строка 1: файл (системные окна открытия / сохранения) ---
-        if (gui::wrappedButton(tr("< Back")))
+        if (gui::texturedButton(context().resources, "editor_back", tr("Back"), ImVec2(0.f, 0.f), icons::kArrowLeft))
             requestAction(Pending::Exit);
         if (gui::sameLineButton(tr("New")))
             requestAction(Pending::New);

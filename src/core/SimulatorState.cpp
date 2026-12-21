@@ -1,6 +1,7 @@
 #include "core/SimulatorState.hpp"
 
 #include "core/Application.hpp"
+#include "core/Icons.hpp"
 #include "core/UiScale.hpp"
 #include "entities/ItemPresets.hpp"
 #include "gui/Widgets.hpp"
@@ -151,7 +152,7 @@ namespace dnd::core
     void SimulatorState::drawToolbar()
     {
         // --- строка 1: файлы ---
-        if (gui::wrappedButton(tr("< Back")))
+        if (gui::texturedButton(context().resources, "simulator_back", tr("Back"), ImVec2(0.f, 0.f), icons::kArrowLeft))
             context().states.requestPop();
         if (gui::sameLineButton(tr("Load scenario")))
             openScenario();

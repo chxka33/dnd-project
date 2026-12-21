@@ -16,7 +16,7 @@ namespace dnd::core::i18n
         {
             static const std::unordered_map<std::string, std::string> dict = {
                 // Главное меню
-                {"D&D Project", "D&D Проект"},
+                {"D&D Project", "D&D Project"},
                 {"Scenario Editor", "Редактор сценария"},
                 {"Game Simulator", "Симулятор игры"},
                 {"Characters", "Персонажи"},
@@ -25,7 +25,6 @@ namespace dnd::core::i18n
 
                 // Общие кнопки/виджеты
                 {"Back", "Назад"},
-                {"< Back", "< Назад"},
                 {"Add", "Добавить"},
                 {"Cancel", "Отмена"},
                 {"Remove", "Удалить"},

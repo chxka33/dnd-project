@@ -172,7 +172,7 @@ namespace dnd::core
                          ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
 
         auto &res = context().resources;
-        if (gui::texturedButton(res, "options_back", tr("< Back"), ImVec2(160.f, 0.f), icons::kArrowLeft))
+        if (gui::texturedButton(res, "options_back", tr("Back"), ImVec2(160.f, 0.f), icons::kArrowLeft))
             closeOptions();
 
         ImGui::Separator();
